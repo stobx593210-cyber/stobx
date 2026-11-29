@@ -1,17 +1,51 @@
-module math;
+do main() -> u32 {
+    let vl: u32 = 1;
 
-do ad(u32 a, u32 b) -> u32 {
-    return a + b;
-}
+    match vl {
+        1 => {
+            pri("First floor");
+        },
+        2 => {
+            pri("Second floor");
+        },
+        3 => {
+            pri("Third floor");
+        },
+        _ => {
+            pri("Unknown floor");
+        }
+    }
 
-do sb(u32 a, u32 b) -> u32 {
-    return a - b;
-}
+    let st: u32 = 2;
 
-do ml(u32 a, u32 b) -> u32 {
-    return a * b;
-}
+    match st {
+        1 => {
+            pri("State one passed");
+        },
+        2 => {
+            pri("State two passed");
+        },
+        3 => {
+            pri("State three passed");
+        },
+        _ => {
+            pri("Default state passed");
+        }
+    }
 
-do dv(u32 a, u32 b) -> u32 {
-    return a / b;
+    let nm: u32 = 9;
+
+    match nm {
+        1 => {
+            pri("One passed");
+        },
+        2 => {
+            pri("Two passed");
+        },
+        _ => {
+            pri("Default passed");
+        }
+    }
+
+    return 0;
 }

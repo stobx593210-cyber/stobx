@@ -36,6 +36,13 @@ std::string applyModulePrefix(const std::string& name) {
     return prefixWithSep + name;
 }
 
+std::string getFunctionSymbolName(const std::string& name) {
+    if (name == "main") {
+        return "main";
+    }
+    return applyModulePrefix(name);
+}
+
 std::string resolveImportedOrPrefixedName(const std::string& name) {
     const auto aliasIt = importedAliases.find(name);
     if (aliasIt != importedAliases.end()) {
@@ -2285,7 +2292,7 @@ void CodeGen::emitFunctionBody(FunctionASTNode& fnNode, const std::string& effec
 }
 
 void CodeGen::visit(FunctionASTNode& node) {
-    emitFunctionBody(node, applyModulePrefix(node.name));
+emitFunctionBody(node, getFunctionSymbolName(node.name));
 }
 
 void CodeGen::visit(ImplBlockASTNode& node) {
@@ -2537,7 +2544,7 @@ void CodeGen::visit(ProgramASTNode& node) {
         if (auto* modNode = dynamic_cast<ModuleDeclASTNode*>(statement.get())) {
             modNode->accept(*this);
         } else if (auto* functionNode = dynamic_cast<FunctionASTNode*>(statement.get())) {
-            predeclareFunction(*functionNode, applyModulePrefix(functionNode->name));
+            predeclareFunction(*functionNode, getFunctionSymbolName(functionNode->name));
         } else if (auto* implNode = dynamic_cast<ImplBlockASTNode*>(statement.get())) {
             const std::string target = applyModulePrefix(implNode->targetType);
             for (const auto& method : implNode->methods) {
