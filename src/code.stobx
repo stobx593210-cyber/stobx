@@ -1,0 +1,17 @@
+module math;
+
+do ad(u32 a, u32 b) -> u32 {
+    return a + b;
+}
+
+do sb(u32 a, u32 b) -> u32 {
+    return a - b;
+}
+
+do ml(u32 a, u32 b) -> u32 {
+    return a * b;
+}
+
+do dv(u32 a, u32 b) -> u32 {
+    return a / b;
+}

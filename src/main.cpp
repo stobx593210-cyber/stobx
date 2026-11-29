@@ -23,6 +23,7 @@ using namespace stobx;
 namespace {
 
 constexpr std::uintmax_t kMaxSourceBytes = 64ULL * 1024ULL * 1024ULL;
+constexpr const char* kSkipOnceMarkerFile = ".stobx_skip_once";
 
 struct CliOptions {
     std::string inputPath;
@@ -106,6 +107,23 @@ void writeFileContents(const std::string& path, const std::string& content) {
     out << content;
 }
 
+bool consumeSkipOnceMarker(const std::filesystem::path& markerPath) {
+    std::error_code ec;
+    if (!std::filesystem::exists(markerPath, ec)) {
+        return false;
+    }
+    std::filesystem::remove(markerPath, ec);
+    return true;
+}
+
+void armSkipOnceMarker(const std::filesystem::path& markerPath) {
+    std::error_code ec;
+    std::ofstream out(markerPath, std::ios::out | std::ios::trunc | std::ios::binary);
+    if (out.is_open()) {
+        out << "1\n";
+    }
+}
+
 std::size_t clampDiagnosticOffset(
     std::size_t baseOffset,
     std::ptrdiff_t offsetAdjustment,
@@ -136,6 +154,9 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
+    const std::filesystem::path skipMarkerPath(kSkipOnceMarkerFile);
+    const bool skipPromptThisRun = consumeSkipOnceMarker(skipMarkerPath);
+
     SP processor;
     if (!processor.process(opts.inputPath.c_str())) {
         std::cerr << "Error: Pre-processing failed for " << opts.inputPath << "\n";
@@ -144,7 +165,6 @@ int main(int argc, char* argv[]) {
 
     try {
         std::string sourceCode = readFileContents(opts.inputPath);
-
 
         Lexer lexer(sourceCode);
         auto tokens = lexer.tokenize();
@@ -158,7 +178,7 @@ int main(int argc, char* argv[]) {
 
         bool anyFileModified = false;
 
-        if (!parser.getDiagnostics().empty() && !opts.skipCorrectionPrompt) {
+        if (!parser.getDiagnostics().empty() && !opts.skipCorrectionPrompt && !skipPromptThisRun) {
             DiagnosticUI ui;
             CorrectionEngine correctionEngine;
 
@@ -197,12 +217,13 @@ int main(int argc, char* argv[]) {
                     currentSourceCode = preview;
                     anyFileModified = true;
                 } else {
-                    std::cout << "\nCorrection cancelled.";
+                    armSkipOnceMarker(skipMarkerPath);
+                    std::cout << "\nCorrection skipped for next run.";
                     if (anyFileModified) {
                         std::cout << " (Earlier accepted changes were already saved to file.)";
                     }
                     std::cout << "\n";
-                    return 1;
+                    break;
                 }
             }
 
@@ -317,3 +338,4 @@ int main(int argc, char* argv[]) {
 
     return 0;
 }
+
