@@ -1159,9 +1159,8 @@ std::unique_ptr<ASTNode> Parser::parseUnary() {
 
     return parsePostfix();
 }
-
 std::unique_ptr<ASTNode> Parser::parseNot() {
-    if (match(TokenType::NOT)) {
+    if (match(TokenType::NOT) || match(TokenType::BANG )) {
         const Token opTok = previousToken();
         auto operand = parseNot();
         if (!operand) {
@@ -1174,6 +1173,7 @@ std::unique_ptr<ASTNode> Parser::parseNot() {
     }
     return parseUnary();
 }
+
 
 std::unique_ptr<ASTNode> Parser::parseCast() {
     auto node = parseNot();
@@ -1917,6 +1917,7 @@ std::unique_ptr<ASTNode> Parser::parseStatement() {
             return parsePrintStatement();
         case TokenType::IDENTIFIER:
         case TokenType::SELF:
+        case TokenType::LPAREN:
         case TokenType::MULTIPLY:
             return parseIdentifierStatement();
         case TokenType::RBRACE:

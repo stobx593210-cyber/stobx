@@ -762,6 +762,12 @@ std::vector<Token> Lexer::tokenize() {
                 }
                 break;
             case '!':
+            if (match('=')){
+                emit (TokenType::NOT_EQUAL, 2u);
+            } else {
+                emit( TokenType::BANG, 1u);
+            }
+break;
                 if (match('=')) {
                     emit(TokenType::NOT_EQUAL, 2u);
                 } else {
@@ -886,6 +892,8 @@ const char* tokenTypeName(TokenType type) noexcept {
         case TokenType::AND: return "AND";
         case TokenType::OR: return "OR";
         case TokenType::NOT: return "NOT";
+        case TokenType::BANG: return "BANG";
+
         case TokenType::AS: return "AS";
         case TokenType::SIZEOF: return "SIZEOF";
         case TokenType::TRUE: return "TRUE";

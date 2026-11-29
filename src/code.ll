@@ -14,8 +14,15 @@ source_filename = "StobxModule"
 
 define i32 @main() {
 entry:
-  %ptr = alloca ptr, align 8
+  %g = alloca i32, align 4
+  store i32 100, ptr %g, align 4
+  store i32 200, ptr %g, align 4
+  %g1 = load i32, ptr %g, align 4
+  %0 = call i32 (ptr, ...) @printf(ptr @uintFormat, i32 %g1)
   ret i32 0
+
+after.return:                                     ; No predecessors!
+  unreachable
 }
 
 declare i32 @printf(ptr, ...)

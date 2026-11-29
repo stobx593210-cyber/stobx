@@ -410,6 +410,11 @@ llvm::Type* CodeGen::getTypeFromName(const std::string& typeName) {
         return prefixedStruct;
     }
 
+        if (enumTypes.find(typeName) != enumTypes.end() ||
+        enumTypes.find(prefixedName) != enumTypes.end()) {
+        return builder->getInt32Ty();
+    }
+
     throw std::runtime_error("Unknown data type: " + typeName);
 }
 llvm::Type* CodeGen::getTypeFromSpec(const TypeSpec& spec, std::string_view fallback) {
@@ -660,6 +665,23 @@ llvm::Value* CodeGen::getAddressOfExpression(
                     ? stripPointerPrefix(info->pointeeTypeName)
                     : stripPointerPrefix(info->typeName);
             }
+       
+                    } else if (auto* objUnary = dynamic_cast<UnaryASTNode*>(fieldNode->object.get());
+                   objUnary && objUnary->op == "*") {
+            std::string ptrTypeName;
+            bool ptrIsString = false;
+            llvm::Value* ptrVal = generateExpression(
+                objUnary->operand.get(),
+                &ptrTypeName,
+                &ptrIsString
+            );
+            if (!ptrVal || !ptrVal->getType()->isPointerTy()) {
+                throw std::runtime_error("Cannot dereference non-pointer expression in field access");
+            }
+            basePtr = ptrVal;
+            structName = stripPointerPrefix(
+                ptrIsString ? std::string("char") : inferPointeeTypeName(ptrTypeName)
+            );
         } else {
             std::string objTypeName;
             llvm::Value* objVal = generateExpression(fieldNode->object.get(), &objTypeName);
@@ -676,6 +698,8 @@ llvm::Value* CodeGen::getAddressOfExpression(
                     : (structTy ? structTy->getName().str() : std::string());
             }
         }
+
+
 
         if (!structTy && !structName.empty()) {
             const auto stIt = structTable.find(structName);
@@ -831,6 +855,37 @@ llvm::Value* CodeGen::getAddressOfExpression(
                 *outIsString = isStringTypeName(elemTypeName);
             }
             return builder->CreateGEP(elemTy, targetVal, idxVal, "idx.ptr");
+        }
+    }
+    if (auto* unNode = dynamic_cast<UnaryASTNode*>(node)) {
+        if (unNode->op == "*") {
+            std::string ptrTypeName;
+            bool ptrIsString = false;
+            llvm::Value* ptrVal = generateExpression(
+                unNode->operand.get(),
+                &ptrTypeName,
+                &ptrIsString
+            );
+            if (!ptrVal || !ptrVal->getType()->isPointerTy()) {
+                throw std::runtime_error("Cannot dereference non-pointer expression");
+            }
+
+            std::string pointeeName = inferPointeeTypeName(ptrTypeName);
+            if (pointeeName.empty() && ptrIsString) {
+                pointeeName = "char";
+            }
+
+            if (outTypeName) {
+                *outTypeName = pointeeName;
+            }
+            if (outPointeeTypeName) {
+                *outPointeeTypeName = inferPointeeTypeName(pointeeName);
+            }
+            if (outIsString) {
+                *outIsString = isStringTypeName(pointeeName);
+            }
+
+            return ptrVal;
         }
     }
 
@@ -1583,7 +1638,6 @@ void CodeGen::visit(PrintASTNode& node) {
         throw std::runtime_error("Unsupported type in print statement: " + exprTypeName);
     }
 }
-
 void CodeGen::visit(AssignmentASTNode& node) {
     std::string rhsTypeName;
     bool rhsIsString = false;
@@ -1595,12 +1649,32 @@ void CodeGen::visit(AssignmentASTNode& node) {
     llvm::Type* targetElemType = nullptr;
 
     if (node.target) {
+        if (auto* varTarget = dynamic_cast<VariableASTNode*>(node.target.get())) {
+            VariableInfo* info = findVariable(varTarget->name);
+            if (!info || !info->allocation) {
+                throw std::runtime_error("Assignment to undeclared variable: " + varTarget->name);
+            }
+            if (info->isConst) {
+                throw std::runtime_error("Cannot assign to constant variable: " + varTarget->name);
+            }
+        } else if (auto* fieldTarget = dynamic_cast<FieldAccessASTNode*>(node.target.get())) {
+            if (auto* objVar = dynamic_cast<VariableASTNode*>(fieldTarget->object.get())) {
+                VariableInfo* info = findVariable(objVar->name);
+                if (info && info->isConst) {
+                    throw std::runtime_error("Cannot assign to field of constant variable: " + objVar->name);
+                }
+            }
+        }
+
         targetPtr = getAddressOfExpression(node.target.get(), &targetTypeName, nullptr, &targetIsString);
         targetElemType = getTypeFromName(targetTypeName);
     } else {
         VariableInfo* info = findVariable(node.name);
         if (!info || !info->allocation) {
             throw std::runtime_error("Assignment to undeclared variable: " + node.name);
+        }
+        if (info->isConst) {
+            throw std::runtime_error("Cannot assign to constant variable: " + node.name);
         }
         targetPtr = info->allocation;
         targetTypeName = info->typeName;
@@ -1773,6 +1847,10 @@ void CodeGen::visit(UnionDeclASTNode& node) {
 
 void CodeGen::visit(EnumDeclASTNode& node) {
     const std::string enumName = applyModulePrefix(node.name);
+
+enumTypes.insert(node.name);
+enumTypes.insert(enumName);
+
     for (std::size_t i = 0; i < node.variants.size(); ++i) {
         const std::string qualified = enumName + "__" + node.variants[i];
         enumConstants[qualified] = static_cast<long long>(i);
@@ -2045,7 +2123,7 @@ void CodeGen::visit(VariableDeclarationASTNode& node) {
         builder->CreateStore(value, alloca);
     }
 
-    if (!declareInCurrentScope(node.name, VariableInfo{alloca, varTypeName, pointeeName, varIsString})) {
+    if (!declareInCurrentScope(node.name, VariableInfo{alloca, varTypeName, pointeeName, varIsString, node.isConst})) {
         throw std::runtime_error("Variable already declared: " + node.name);
     }
 }

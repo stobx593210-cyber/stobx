@@ -10,6 +10,7 @@
 #include <llvm/IR/Module.h>
 #include <llvm/IR/Type.h>
 #include <llvm/IR/Value.h>
+#include <unordered_set>
 
 #include <memory>
 #include <string>
@@ -72,6 +73,7 @@ private:
         std::string typeName;
         std::string pointeeTypeName;
         bool isString = false;
+        bool isConst = false;
     };
 
     struct FunctionInfo {
@@ -96,6 +98,8 @@ private:
     std::unordered_map<std::string, FunctionInfo> functionTable;
     std::unordered_map<std::string, StructInfo> structTable;
     std::unordered_map<std::string, long long> enumConstants;
+    std::unordered_set<std::string> enumTypes;
+    
     std::vector<llvm::BasicBlock*> breakTargets;
     std::vector<llvm::BasicBlock*> continueTargets;
 

@@ -38,6 +38,7 @@ enum class TokenType : uint8_t {
     AND,
     OR,
     NOT,
+    BANG,
     AS,
     SIZEOF,
 
