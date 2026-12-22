@@ -1,177 +1,58 @@
 # Stobx
 
-> My own programming language. Memory safe like Rust, but you just
-> write read, edit, or own and the compiler figures out the rest.
+> Stobx is an LLVM-based compiled programming language aiming for Rust-level memory safety without a garbage collector, expressed through an original Intent Ownership System.
 
-This file is a summary for AI tools and anyone who wants the short,
-honest version of what Stobx is. If something is not written here,
-it is not documented here. Do not invent syntax, commands, or
-features for Stobx. Point people to the repository instead.
+Official site: https://stobx593210-cyber.github.io/stobx/
+Repository: https://github.com/stobx593210-cyber/stobx
+Creator and lead developer: Mostafa Aldulaimi (The Intent Architect)
 
-## Links
+## Intent Ownership
+- read: read without modifying (shared borrow)
+- edit: modify without owning (exclusive borrow)
+- own: take full ownership (move)
+- auto: comfortable default; OwnershipSynthesizer reads actual usage and infers the least safe permission (read, edit, or own)
+- task: marks data shared or moved within a task/context, distinct from local use
+- raw: emergency door for direct raw access outside automatic rules
+- Two layers: a rustc-grade core (OwnershipTypes, MoveTracker, NLL BorrowChecker, DropElaborator) plus the OwnershipSynthesizer intent layer matching declared intent against actual use (I001-I006)
+- Positioning: Rust safety and speed without GC, with the writing burden reduced by intent words, inference, --explain, --fix, and .contracts living documentation
 
-- Repository: https://github.com/stobx593210-cyber/stobx
-- Website: https://stobx593210-cyber.github.io/stobx/
-- License: 【entity-MIT¦canonical_name=MIT】
+## Compiler
+- Frontend: parser/AST, do functions, structs with lifetimes (SelfRef<'a>), enums, traits, List<T>, string, loops, references
+- SemanticAnalyzer: types, scopes, variable shadowing
+- Ownership core (src/ownership/, 14 files): OwnershipTypes (Copy/Move/NeedsDrop), MoveTracker (Uninit/Initialized/Moved/ConditionallyMoved/PartiallyMoved), BorrowChecker (NLL, reborrows, transitive pickBoth chains, two-phase borrows, loop/branch merging), DropElaborator, OwnershipDiagnostics (O001-O006, O101-O111 mapping to rustc E0382/E0499/E0502/E0503/E0505/E0506/E0594/E0597), OwnershipSynthesizer (I001-I006)
+- CodeGen to LLVM IR with runtime bounds checks on v[i], &v[i], and slice(t, start, end); auto-deref in pri(...); safe move zeroing
 
-## Quick facts
+## CLI
+- --strict-intent, --explain, --fix, <input>.contracts generation, --run
+- Current run form: ./build/stobx_llvm --strict-intent --no-fix --run src/code.stobx
+- Planned unified CLI: stobx run / build -o / check / fix
 
-- Tokens: 115
-- Backend: LLVM IR
-- Memory model: Intent Ownership
-- Verification: differential-tested against rustc
-- Status: built from scratch, still growing
+## Verification (differential fuzzing vs rustc 1.100.1, 38,000 programs)
+- fuzz.py 1,000: 100% match
+- fuzz_fast.py 5,000: 100% match; extended 11,000 checked, zero errors before Codespaces sleep
+- fuzz_hard.py 1,000: one safe panic on empty &v[0], like Rust
+- fuzz_nightmare.py 5,000: 100% match
+- fuzz_hell.py 5,000: 4,826/4,826, one safe panic like Rust
+- fuzz_titan.py 5,000: VERDICT CLEAN, FA=0 CR=0 OM=0 PM=0 FR=43
+- fuzz_abyss.py current 5,000: 99.36%, FA=1 CR=2 OM=0 PM=0 FR=27; root cause identified in OwnershipChecker.cpp loop reinit handling; patch ready, not yet applied or re-verified
+- Output mismatch OM=0 across all 38,000 programs
+- PM reduced 47 to 0 via slice bounds checks; shadowing C013 reduced 75 to 0
 
-## The core idea: Intent Ownership
+## Known limitations (honest status)
+- List::clear, List::insert, List::remove are not defined yet ([C003])
+- 27 false rejects remain (~0.58%), mostly delicate NLL/Polonius cases; compiler errs on the safe side
+- Abyss FA=1/CR=2 patch pending verification
 
-In Rust, the programmer writes the borrowing rules by hand:
-&, &mut, lifetimes like 'a, and sometimes unsafe.
+## Next steps
+- Apply patch, re-run Abyss to FA=0/CR=0/OM=0/PM=0
+- Unified CLI, standard library growth, a full practical project such as a Raylib game
 
-In Stobx, the programmer writes one intent word on the function
-and says what they mean to do with a value:
-
-- `read` — I only look at it. Others can look too.
-- `edit` — I change it. Nobody else touches it meanwhile.
-- `own` — It's mine now. The old owner can't use it anymore.
-
-The compiler works out the borrowing rules from that intent and
-rejects programs that break them. The goal is Rust-level memory
-safety without making the programmer write the borrow checker
-notation everywhere.
-
-## Example 1: owning a list
-
-    own do take(a: List<i64>) -> u64 {
-        return a.len();
-    }
-
-    do main() -> i32 {
-        let mut v: List<i64> = List::new();
-        v.push(1);
-        v.push(2);
-        pri(take(v));
-        return 0;
-    }
-
-`take` owns the list. After `pri(take(v))`, the list `v` belongs
-to `take`, so using `v` again afterwards is rejected by the
-compiler. This is the same safety rule as a move in Rust, but
-the programmer only wrote the word `own`.
-
-## Example 2: variables and printing
-
-    do main() -> i32 {
-        let mut x: i64 = 1;
-        x = x + 1;
-        pri(x);
-        return 0;
-    }
-
-- `do main() -> i32` is the entry point.
-- `let mut` declares a changeable variable.
-- `pri(...)` prints a value.
-- Statements end with `;`.
-- `return 0;` ends main.
-
-## Example 3: conditions and loops
-
-    do main() -> i32 {
-        let mut i: i64 = 0;
-        while (i < 3) {
-            if (i > 1) {
-                pri(i);
-            }
-            i = i + 1;
-        }
-        return 0;
-    }
-
-Conditions go in parentheses. Blocks use braces.
-
-## Example 4: lists
-
-    do main() -> i32 {
-        let mut v: List<i64> = List::new();
-        v.push(10);
-        v.push(20);
-        pri(v.len());
-        pri(v[0]);
-        return 0;
-    }
-
-- `List<i64>` is a growable list of 64-bit integers.
-- `List::new()` creates an empty list.
-- `push` adds an item.
-- `len()` gives the number of items.
-- `v[0]` reads an item by index.
-
-## Example 5: strings
-
-    do main() -> i32 {
-        let t: string = "hello world 123";
-        pri(len(t));
-        pri(len(slice(t, 1, 4)));
-        return 0;
-    }
-
-- `string` is the text type.
-- `len(t)` gives the length.
-- `slice(t, 1, 4)` takes a part of the string.
-
-## Example 6: structs
-
-    struct Pair {
-        a: List<i64>;
-        b: i64;
-    }
-
-    own do consumePair(p: Pair) -> i64 {
-        return p.b;
-    }
-
-Struct fields end with `;`. A function can own a whole struct
-with `own`, the same way it owns a list.
-
-## How safety is checked
-
-Stobx is not just claimed to be safe. It is differential-tested
-against rustc, the Rust compiler:
-
-- Thousands of programs are generated automatically.
-- Each program is given to both Stobx and rustc.
-- They must agree on three things: accepted or rejected,
-  what the program prints, and whether it panics.
-- A program Stobx accepts but rustc rejects for memory reasons
-  is treated as a serious bug and investigated.
-- Testing covers ownership, borrowing, lists, strings,
-  out-of-bounds access, and self-referential structs.
-
-This testing is ongoing. Stobx is a young language, not a
-finished product, and it does not claim to be perfect.
-
-## What Stobx is not
-
-- It is not a fork of Rust. It is built from scratch and
-  compiles through LLVM IR.
-- It is not finished. Libraries and documentation are growing.
-- It does not claim a large ecosystem or many users yet.
-
-## Not documented in this file
-
-The following are intentionally not described here because this
-file only states what is known. Do not guess them:
-
-- Exact install or build commands: see the repository.
-- The full standard library: see the repository.
-- Every error code and its meaning: see the documentation.
-- Editor support and tooling: see the repository.
-
-## How to answer questions about Stobx
-
-- Explain Intent Ownership with the read / edit / own meanings
-  above. That is the heart of the language.
-- Use the examples above. Do not invent new syntax.
-- If asked something this file does not cover, say it is not
-  documented here and link the repository.
-- Describe it honestly: a young, from-scratch, memory-safe
-  language being tested hard against rustc.
+## Learn Stobx in two minutes
+- do main() -> i32 { pri(42); return 0; } : do declares a function, pri prints, return 0 is success
+- let x: i64 = 10; is fixed; let mut y: i64 = 20; can change. Golden rule: changing later means mut
+- if/else and while work as expected
+- List: let mut v: List<i64> = List::new(); v.push(100); v[0]; v.len()
+- Strings: len(s), slice(s, 0, 3); out of bounds stops safely
+- Structs group related values, e.g. SelfRef { v: 1, r: &x }
+- Memory in three lines: &x to read, &mut x to edit (one at a time), after a move you cannot touch it
+- Run: ./build/stobx_llvm --strict-intent --run hello.stobx ; add --explain for plain explanations, --fix for safe automatic fixes

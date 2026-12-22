@@ -1,67 +1,207 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Stobx — a memory-safe language without the fight</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stobx — Intent Ownership, memory safety without the ceremony</title>
+<meta name="description" content="Stobx is an LLVM-based compiled programming language with Rust-level memory safety, no garbage collector, and an original Intent Ownership System: read, edit, own.">
 <style>
-  body { font-family: system-ui, sans-serif; background:#0d1117; color:#e6edf3;
-         margin:0; padding:40px 20px; line-height:1.6; }
-  main { max-width:760px; margin:0 auto; }
-  h1 { font-size:3rem; margin-bottom:0; }
-  .tag { color:#8b949e; font-size:1.2rem; margin-top:4px; }
-  h2 { margin-top:48px; border-bottom:1px solid #21262d; padding-bottom:8px; }
-  pre { background:#161b22; border:1px solid #21262d; border-radius:8px;
-        padding:16px; overflow-x:auto; }
-  code { font-family:ui-monospace, monospace; }
-  .cards { display:flex; gap:12px; flex-wrap:wrap; }
-  .card { flex:1; min-width:200px; background:#161b22; border:1px solid #21262d;
-          border-radius:8px; padding:16px; }
-  .card b { color:#3fb950; }
-  a { color:#58a6ff; }
-  footer { margin-top:64px; color:#8b949e; font-size:.9rem; }
+:root{--bg:#0b0e14;--panel:#121826;--line:#232c42;--txt:#e6ebf5;--mut:#9aa7bd;--acc:#6ee7a8;--acc2:#7cc7ff;--warn:#ffcf7d;--bad:#ff8a8a}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt);line-height:1.65}
+a{color:var(--acc2);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+nav{position:sticky;top:0;background:rgba(11,14,20,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);z-index:5}
+nav .wrap{display:flex;gap:18px;align-items:center;padding-top:12px;padding-bottom:12px;flex-wrap:wrap}
+.logo{font-weight:800;font-size:20px;color:var(--txt)}.logo span{color:var(--acc)}
+nav a{color:var(--mut);font-size:15px}
+header{padding:72px 0 48px;text-align:center}
+h1{font-size:52px;margin:0 0 12px;letter-spacing:-1px}h1 span{color:var(--acc)}
+.tag{font-size:20px;color:var(--mut);max-width:760px;margin:0 auto}
+.btns{margin-top:26px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn{padding:11px 20px;border-radius:10px;border:1px solid var(--line);color:var(--txt);background:var(--panel)}
+.btn.primary{background:var(--acc);color:#06210f;border-color:var(--acc);font-weight:700}
+section{padding:44px 0;border-top:1px solid var(--line)}
+h2{font-size:30px;margin:0 0 14px}h3{margin:22px 0 8px}
+p{color:#cdd6e6}.mut{color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card b{color:var(--acc)}
+pre{background:#0d1220;border:1px solid var(--line);border-radius:12px;padding:16px;overflow:auto;font-size:14px}
+code{font-family:ui-monospace,Consolas,monospace;color:#bfe3ff}
+table{width:100%;border-collapse:collapse;margin-top:16px;font-size:14px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left}th{background:var(--panel)}
+.ok{color:var(--acc);font-weight:700}.warn{color:var(--warn);font-weight:700}.bad{color:var(--bad);font-weight:700}
+ul{color:#cdd6e6}footer{padding:36px 0;color:var(--mut);border-top:1px solid var(--line);font-size:14px}
+.kw{color:#ff9ecb}.fn{color:#7cc7ff}.num{color:#ffcf7d}.cm{color:#66738c}
 </style>
 </head>
 <body>
-<main>
-  <h1>Stobx</h1>
-  <p class="tag">My own programming language. Memory safe like Rust, but you
-  just write read, edit, or own and the compiler figures out the rest.</p>
+<nav><div class="wrap">
+<a class="logo" href="#">Stobx<span>.</span></a>
+<a href="#learn">Learn in 2 minutes</a><a href="#intent">Intent Ownership</a><a href="#example">Example</a><a href="#compiler">Compiler</a>
+<a href="#testing">Testing</a><a href="#status">Status</a><a href="#errors">Errors</a>
+<a href="https://github.com/stobx593210-cyber/stobx">GitHub</a>
+</div></nav>
 
-  <h2>What it looks like</h2>
-  <pre><code>own do take(a: List&lt;i64&gt;) -&gt; u64 {
-    return a.len();
-}
+<header><div class="wrap">
+<h1>Memory safety,<br>declared as <span>intent</span>.</h1>
+<p class="tag">Stobx is a compiled language built on LLVM that aims for Rust-level memory safety with no garbage collector, expressed through its own Intent Ownership System instead of lifetime ceremony everywhere.</p>
+<div class="btns">
+<a class="btn primary" href="https://github.com/stobx593210-cyber/stobx">View on GitHub</a>
+<a class="btn" href="#testing">38,000 differential tests</a>
+<a class="btn" href="llms.txt">llms.txt</a>
+</div>
+</div></header>
 
-do main() -&gt; i32 {
-    let mut v: List&lt;i64&gt; = List::new();
-    v.push(1);
-    v.push(2);
-    pri(take(v));
-    return 0;
+<section id="learn"><div class="wrap">
+<h2>Learn Stobx in two minutes</h2>
+<p>Never programmed before? Start here. Every program begins the same way:</p>
+<pre><code><span class="kw">do</span> <span class="fn">main</span>() -&gt; i32 {
+  pri(<span class="num">42</span>);
+  <span class="kw">return</span> <span class="num">0</span>;
 }</code></pre>
-  <p>No <code>&amp;</code>, no <code>&amp;mut</code>, no lifetimes written
-  anywhere. The intent word on the function says everything.</p>
+<p><code>do</code> declares a function, <code>pri(...)</code> prints, <code>return 0;</code> means success.</p>
+<h3>Variables: fixed or changing?</h3>
+<pre><code><span class="kw">let</span> x: i64 = <span class="num">10</span>;       <span class="cm">// fixed</span>
+<span class="kw">let mut</span> y: i64 = <span class="num">20</span>;   <span class="cm">// can change</span>
+y = <span class="num">30</span>;
+<span class="kw">let</span> ok: bool = <span class="kw">true</span>;
+<span class="kw">let</span> t: string = <span class="num">"hello world"</span>;</code></pre>
+<p>The golden rule: want to change it later? Write <code>mut</code>. Otherwise, do not.</p>
+<h3>Conditions and loops</h3>
+<pre><code><span class="kw">if</span> (y &gt; <span class="num">10</span>) { pri(<span class="num">1</span>); } <span class="kw">else</span> { pri(<span class="num">0</span>); }
 
-  <h2>Intent Ownership</h2>
-  <div class="cards">
-    <div class="card"><b>read</b><br>I only look at it. Others can look too.</div>
-    <div class="card"><b>edit</b><br>I change it. Nobody else touches it meanwhile.</div>
-    <div class="card"><b>own</b><br>It's mine now. The old owner can't use it.</div>
-  </div>
-  <p>That's the whole idea. You say what you mean to do with a value,
-  and the compiler checks that nobody breaks the rules.</p>
+<span class="kw">let mut</span> i: i64 = <span class="num">0</span>;
+<span class="kw">while</span> (i &lt; <span class="num">3</span>) {
+  pri(i);
+  i = i + <span class="num">1</span>;
+}</code></pre>
+<h3>Lists and strings</h3>
+<pre><code><span class="kw">let mut</span> v: List&lt;i64&gt; = List::new();
+v.push(<span class="num">100</span>);
+pri(v[<span class="num">0</span>]);        <span class="cm">// 100</span>
+pri(v.len());     <span class="cm">// 1</span>
 
-  <h2>Is it actually safe?</h2>
-  <p>Stobx is differential-tested against rustc: thousands of generated
-  programs are fed to both compilers, and they have to agree on what's
-  accepted, what's rejected, and what the program prints.</p>
+<span class="kw">let</span> s: string = <span class="num">"stobx"</span>;
+pri(len(s));            <span class="cm">// length</span>
+pri(slice(s, <span class="num">0</span>, <span class="num">3</span>));   <span class="cm">// "sto"</span></code></pre>
+<p>Go out of bounds, like <code>v[99]</code>, and Stobx stops you safely with an out of bounds message instead of corrupting memory.</p>
+<h3>Structs: one box for related things</h3>
+<pre><code><span class="kw">let mut</span> x: i64 = <span class="num">5</span>;
+<span class="kw">let mut</span> sr: SelfRef = SelfRef { v: <span class="num">1</span>, r: &amp;x };
+sr.v = <span class="num">9</span>;</code></pre>
+<h3>Memory rules in three lines</h3>
+<ul>
+<li>Only reading? Take <code>&amp;x</code>.</li>
+<li>Need to change it? Take <code>&amp;mut x</code>, one at a time.</li>
+<li>Gave it away with a move? You cannot touch it anymore, like lending a book to a friend: you cannot read it while it is in their hands.</li>
+</ul>
+<h3>Run it</h3>
+<pre><code>./build/stobx_llvm --strict-intent --run hello.stobx</code></pre>
+<p>Made a mistake? Add <code>--explain</code> and the compiler explains it plainly. Want simple mistakes fixed for you? Run with <code>--fix</code>. When Stobx stops you, it is protecting you from a memory bug: read the message and keep going.</p>
+</div></section>
 
-  <h2>Get it</h2>
-  <p>The compiler, examples, and everything else live on
-  <a href="https://github.com/stobx593210-cyber/stobx">GitHub</a>.</p>
+<section id="intent"><div class="wrap">
+<h2>Intent Ownership</h2>
+<p>Instead of annotating every reference by hand, you declare what you mean to do. The compiler synthesizes and checks the ownership and borrowing rules behind it.</p>
+<div class="grid">
+<div class="card"><b>read</b><p>Read without modifying. A shared borrow.</p></div>
+<div class="card"><b>edit</b><p>Modify without owning. An exclusive borrow.</p></div>
+<div class="card"><b>own</b><p>Take full ownership. The value moves.</p></div>
+<div class="card"><b>auto</b><p>The compiler infers ownership or borrowing.</p></div>
+<div class="card"><b>task</b><p>For task and context based code.</p></div>
+<div class="card"><b>raw</b><p>Raw access when you truly need it.</p></div>
+</div>
+</div></section>
 
-  <footer>Built from scratch. Still growing.</footer>
-</main>
+<section id="example"><div class="wrap">
+<h2>A taste of Stobx</h2>
+<pre><code><span class="kw">own do</span> <span class="fn">take</span>(a: List&lt;i64&gt;) -&gt; u64 { <span class="kw">return</span> a.len(); }
+<span class="kw">read do</span> <span class="fn">pickBoth</span>&lt;'a&gt;(a: &amp;'a i64, b: &amp;'a i64) -&gt; &amp;'a i64 { <span class="kw">return</span> a; }
+
+<span class="kw">do</span> <span class="fn">main</span>() -&gt; i32 {
+  <span class="kw">let mut</span> x: i64 = <span class="num">1</span>;
+  <span class="kw">let mut</span> v: List&lt;i64&gt; = List::new();
+  v.push(<span class="num">1</span>);
+  pri(take(v));        <span class="cm">// v moves here</span>
+  <span class="cm">// pri(v.len());     // rejected: v was moved</span>
+  <span class="kw">return</span> <span class="num">0</span>;
+}</code></pre>
+<p class="mut">Run today with <code>./build/stobx_llvm --strict-intent --no-fix --run src/code.stobx</code>. A unified CLI (<code>stobx run / build -o / check / fix</code>) is the next milestone.</p>
+</div></section>
+
+<section id="compiler"><div class="wrap">
+<h2>Inside the compiler</h2>
+<div class="grid">
+<div class="card"><b>Frontend</b><p>Parser and AST for <code>do</code> functions, structs with lifetimes such as <code>SelfRef&lt;'a&gt;</code>, enums, traits, <code>List&lt;T&gt;</code>, strings, loops, and references.</p></div>
+<div class="card"><b>Semantic analysis</b><p>Type and scope checking, including variable shadowing in nested scopes.</p></div>
+<div class="card"><b>Ownership core</b><p>14 files: type classification (Copy / Move / NeedsDrop), move tracking across branches and loops, an NLL borrow checker with reborrows and two-phase borrows, drop elaboration, diagnostics, and the intent synthesizer.</p></div>
+<div class="card"><b>Code generation</b><p>Real machine code through LLVM IR, with runtime bounds checks on list indexing, address-of-element, and string slicing, plus safe zeroing on moves.</p></div>
+</div>
+<h3>CLI tools</h3>
+<ul>
+<li><code>--strict-intent</code> strict ownership and intent checking</li>
+<li><code>--explain</code> why an error happened and how to fix it</li>
+<li><code>--fix</code> safe automatic fixes</li>
+<li><code>&lt;input&gt;.contracts</code> generated ownership contract documentation</li>
+<li><code>--run</code> compile and run directly</li>
+</ul>
+</div></section>
+
+<section id="testing"><div class="wrap">
+<h2>Tested against real rustc</h2>
+<p>Stobx is differential-fuzzed against rustc 1.100.1: generated and mutated programs are fed to both compilers and compared on accept, reject, output, and panic behavior. 38,000 programs so far.</p>
+<table>
+<tr><th>Suite</th><th>Programs</th><th>FA</th><th>CR</th><th>OM</th><th>PM</th><th>FR</th><th>Result</th></tr>
+<tr><td>fuzz.py</td><td>1,000</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td class="ok">100% match</td></tr>
+<tr><td>fuzz_fast.py</td><td>5,000</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td class="ok">100% match</td></tr>
+<tr><td>fuzz_fast.py extended</td><td>11,000</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td class="ok">Stopped by Codespaces sleep, zero errors</td></tr>
+<tr><td>fuzz_hard.py</td><td>1,000</td><td>0</td><td>1*</td><td>0</td><td>0</td><td>0</td><td>*Safe panic on empty &amp;v[0], like Rust</td></tr>
+<tr><td>fuzz_nightmare.py</td><td>5,000</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td class="ok">100% match</td></tr>
+<tr><td>fuzz_hell.py</td><td>5,000</td><td>0</td><td>1*</td><td>0</td><td>0</td><td>0</td><td>4,826/4,826, *safe panic like Rust</td></tr>
+<tr><td>fuzz_titan.py</td><td>5,000</td><td>0</td><td>0</td><td>0</td><td>0</td><td>43</td><td class="ok">VERDICT: CLEAN</td></tr>
+<tr><td>fuzz_abyss.py current</td><td>5,000</td><td class="bad">1</td><td class="bad">2</td><td>0</td><td>0</td><td>27</td><td class="warn">99.36%, root cause found, patch ready</td></tr>
+</table>
+<p class="mut">FA false accept, CR crash, OM output mismatch, PM panic missed, FR false reject. Output mismatch is zero across all 38,000 programs.</p>
+</div></section>
+
+<section id="status"><div class="wrap">
+<h2>Honest status</h2>
+<h3>Verified and fixed</h3>
+<ul>
+<li>Panic-missed went from 47 to 0 after string slice bounds checking</li>
+<li>Shadowing errors went from 75 to 0</li>
+<li>SelfRef move semantics and field mutation through immutable references resolved</li>
+</ul>
+<h3>Known issues, in the open</h3>
+<ul>
+<li>Current Abyss run has FA=1 and CRASH=2 with one known root cause in the ownership checker loop handling. The patch is ready but not yet applied or re-verified.</li>
+<li><code>List::clear</code>, <code>List::insert</code>, and <code>List::remove</code> are not defined yet.</li>
+<li>27 false rejects remain, about 0.58%, mostly delicate NLL and Polonius style cases in loops and branches. The compiler errs on the safe side.</li>
+</ul>
+<h3>Next</h3>
+<ul>
+<li>Apply the patch and re-run Abyss to FA=0, CR=0, OM=0, PM=0</li>
+<li>Unified CLI: <code>stobx run / build -o / check / fix</code></li>
+<li>Grow the standard library</li>
+<li>Build a full practical project in Stobx, such as a Raylib game</li>
+</ul>
+</div></section>
+
+<section id="errors"><div class="wrap">
+<h2>Errors that explain themselves</h2>
+<p>Ownership diagnostics use stable codes that map directly to familiar rustc errors, and <code>--explain</code> tells you why and how to fix it.</p>
+<table>
+<tr><th>Stobx</th><th>Area</th><th>Comparable rustc</th></tr>
+<tr><td>O001 to O006</td><td>Ownership and moves</td><td>E0382 and related</td></tr>
+<tr><td>O101 to O111</td><td>Borrowing and lifetimes</td><td>E0499, E0502, E0503, E0505, E0506, E0594, E0597</td></tr>
+<tr><td>I001 to I006</td><td>Intent Ownership</td><td>Original to Stobx</td></tr>
+</table>
+</div></section>
+
+<footer><div class="wrap">
+Stobx is an open source language project. Designed and developed by Mostafa Aldulaimi, creator and lead developer.
+<a href="https://github.com/stobx593210-cyber/stobx">GitHub</a> · <a href="llms.txt">llms.txt</a>
+</div></footer>
 </body>
 </html>
