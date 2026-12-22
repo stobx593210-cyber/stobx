@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stobx Smart Autocorrect — a compiler that learns from mistakes</title>
+<meta name="description" content="Stobx Smart Autocorrect: repeated programmer errors are remembered, reviewed, and turned into dictionary rules, so the compiler suggests and safely applies the right fix.">
+<link rel="icon" href="favicon.svg">
+<meta property="og:title" content="Stobx Smart Autocorrect">
+<meta property="og:description" content="A compiler that learns from the mistakes people actually make.">
+<meta property="og:image" content="https://stobx593210-cyber.github.io/stobx/og.png">
+<style>
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b0e14;color:#e6ebf5;line-height:1.65}
+.wrap{max-width:920px;margin:0 auto;padding:24px 20px 48px}
+a{color:#7cc7ff;text-decoration:none}a:hover{text-decoration:underline}
+h1{font-size:44px;line-height:1.15;margin:18px 0 10px}h1 span{color:#6ee7a8}
+h2{font-size:28px;margin:42px 0 12px;border-top:1px solid #232c42;padding-top:28px}
+.tag{font-size:19px;color:#9aa7bd}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:18px}
+.card{background:#121826;border:1px solid #232c42;border-radius:14px;padding:18px}
+.card b{color:#6ee7a8}
+pre{background:#0d1220;border:1px solid #232c42;border-radius:12px;padding:16px;overflow:auto}
+code{font-family:ui-monospace,Consolas,monospace;color:#bfe3ff;font-size:14px}
+table{width:100%;border-collapse:collapse;margin-top:16px;font-size:14px}
+th,td{border:1px solid #232c42;padding:9px 11px;text-align:left}th{background:#121826}
+.mut{color:#9aa7bd}.bad{color:#ff8a8a}.ok{color:#6ee7a8}
+.step{font-size:22px;color:#6ee7a8;font-weight:800}
+footer{margin-top:48px;color:#9aa7bd;font-size:14px;border-top:1px solid #232c42;padding-top:20px}
+</style>
+</head>
+<body><div class="wrap">
+<p><a href="index.html">← Stobx home</a> · <a href="examples.html">Examples</a></p>
+<h1>The compiler that <span>learns from mistakes</span>.</h1>
+<p class="tag">Every programmer makes the same small errors. Most compilers scold you and forget. Stobx Smart Autocorrect remembers: repeated errors become knowledge, knowledge becomes a dictionary, and the dictionary teaches the compiler to fix them for everyone.</p>
+
+<h2>How it works</h2>
+<div class="grid">
+<div class="card"><div class="step">1</div><b>People make errors</b><p>A typo, a missing <code>mut</code>, a value used after a move. Normal life. The compiler reports it as usual, with <code>--explain</code>.</p></div>
+<div class="card"><div class="step">2</div><b>The error is remembered</b><p>Each error pattern is stored locally: what the code looked like, what the diagnostic said, and what fix finally worked.</p></div>
+<div class="card"><div class="step">3</div><b>Repetition creates a signal</b><p>Once is an accident. The same error 5 or 10 times is a pattern, and patterns deserve a rule.</p></div>
+<div class="card"><div class="step">4</div><b>Monthly review</b><p>Every month the developer reviews the most repeated errors and promotes the real ones into the language dictionary.</p></div>
+<div class="card"><div class="step">5</div><b>The dictionary ships</b><p>The compiler is injected with hundreds of matched pairs: this error shape, that correct shape.</p></div>
+<div class="card"><div class="step">6</div><b>Correction becomes automatic</b><p>Next time the pattern appears, Stobx recognizes it instantly, suggests the fix, and applies it safely with your approval.</p></div>
+</div>
+
+<h2>The rule engine</h2>
+<p>Every dictionary entry is a small, readable rule:</p>
+<pre><code>IF this error pattern happens
+THEN do this correction
+SUGGEST it to the programmer
+IF they approve, APPLY it</code></pre>
+<p>No silent magic. The compiler proposes, the human decides, and only safe fixes are ever applied automatically through <code>--fix</code>.</p>
+
+<h2>Matched pairs: wrong shape, right shape</h2>
+<table>
+<tr><th>Error people repeat</th><th>Dictionary correction</th><th>Action</th></tr>
+<tr><td class="bad">Assigning to a fixed variable</td><td class="ok">Add <code>mut</code> to the declaration</td><td>Suggest, apply on approval</td></tr>
+<tr><td class="bad">Using a value after it moved</td><td class="ok">Borrow with <code>read</code> instead of <code>own</code>, or reorder the use</td><td>Suggest with explanation</td></tr>
+<tr><td class="bad">Editing through a <code>read</code> intent</td><td class="ok">Change the intent to <code>edit</code></td><td>Suggest, apply on approval</td></tr>
+<tr><td class="bad">Indexing past the end of a list</td><td class="ok">Check <code>v.len()</code> before <code>v[i]</code></td><td>Suggest the guard</td></tr>
+<tr><td class="bad">A number written where its negation was meant</td><td class="ok">Match the known pattern and propose the negated form</td><td>Suggest, never guess silently</td></tr>
+<tr><td class="bad">Forgetting <code>return</code> in a value function</td><td class="ok">Insert the return of the last expression</td><td>Suggest, apply on approval</td></tr>
+</table>
+
+<h2>Why this is different</h2>
+<div class="grid">
+<div class="card"><b>Errors become curriculum</b><p>The most common beginner mistakes stop being walls and become lessons the compiler already knows how to teach.</p></div>
+<div class="card"><b>The language improves monthly</b><p>Each dictionary release is built from real usage, not guesses about what people might get wrong.</p></div>
+<div class="card"><b>Safe by design</b><p>Corrections are matched patterns with known outcomes, proposed openly and applied only when approved. Meaning is never changed in secret.</p></div>
+<div class="card"><b>Private by default</b><p>Error memory lives on the programmer's machine. Sharing patterns for the monthly review is a choice, not a requirement.</p></div>
+</div>
+
+<h2>Where it plugs in</h2>
+<ul>
+<li><code>--explain</code> already explains why an error happened. Smart Autocorrect adds: "and here is the fix people usually want."</li>
+<li><code>--fix</code> already applies safe fixes. The dictionary gives it hundreds more, learned from real code.</li>
+<li>Intent diagnostics I001 to I006 are natural dictionary material: declared intent versus actual use.</li>
+<li>Each dictionary version ships with the compiler, so every Stobx user benefits from every reviewed pattern.</li>
+</ul>
+
+<h2>The loop, forever</h2>
+<pre><code>error -&gt; remembered -&gt; repeated 5-10x -&gt; monthly review
+      -&gt; dictionary rule -&gt; suggested fix -&gt; approved
+      -&gt; one less wall for the next programmer</code></pre>
+<p>A language whose compiler gets kinder and smarter every month, because it listens to the people who use it.</p>
+
+<footer>Stobx Smart Autocorrect, part of the Stobx language project. Designed and developed by Mostafa Aldulaimi, creator and lead developer. <a href="index.html">Home</a> · <a href="examples.html">Examples</a> · <a href="llms.txt">llms.txt</a></footer>
+</div></body></html>
