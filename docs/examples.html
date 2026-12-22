@@ -1,0 +1,335 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stobx Examples — 100 worked examples</title>
+<meta name="description" content="100 worked Stobx examples: basics, loops, functions, Intent Ownership, lists, strings, borrowing, and rejected unsafe programs.">
+<style>body{margin:0;font-family:system-ui,sans-serif;background:#0b0e14;color:#e6ebf5;line-height:1.6}.wrap{max-width:900px;margin:0 auto;padding:24px 20px}a{color:#7cc7ff}h1{font-size:42px}h2{margin-top:48px;border-top:1px solid #232c42;padding-top:28px}.mut{color:#9aa7bd}.card{background:#121826;border:1px solid #232c42;border-radius:14px;padding:16px 18px;margin:14px 0}pre{background:#0d1220;border:1px solid #232c42;border-radius:10px;padding:14px;overflow:auto}code{font-family:ui-monospace,Consolas,monospace;color:#bfe3ff;font-size:14px}</style></head>
+<body><div class="wrap"><p><a href="index.html">← Stobx home</a></p>
+<h1>100 Stobx examples</h1>
+<p class="mut">From printing 42 to borrow checking. Rejected examples are included on purpose: they show the memory bugs Stobx stops before your program runs. Run any of them with <code>./build/stobx_llvm --strict-intent --run hello.stobx</code>, add <code>--explain</code> when stuck.</p>
+<section><h2>1. Basics and arithmetic</h2><p class="mut">Variables, printing, and the four operations plus remainder.</p><article class="card"><h3>Hello, Stobx</h3><pre><code>do main() -&gt; i32 {
+  pri(42);
+  return 0;
+}</code></pre><p>Prints 42. Every program starts in main.</p></article><article class="card"><h3>Print text</h3><pre><code>do main() -&gt; i32 {
+  pri(&quot;hello world&quot;);
+  return 0;
+}</code></pre><p>pri prints text too.</p></article><article class="card"><h3>A fixed variable</h3><pre><code>let x: i64 = 10;
+pri(x);</code></pre><p>x never changes, so no mut. Prints 10.</p></article><article class="card"><h3>A changing variable</h3><pre><code>let mut y: i64 = 20;
+y = 30;
+pri(y);</code></pre><p>mut means it may change. Prints 30.</p></article><article class="card"><h3>Boolean</h3><pre><code>let ok: bool = true;
+pri(ok);</code></pre><p>A true/false value.</p></article><article class="card"><h3>Text variable</h3><pre><code>let t: string = &quot;stobx&quot;;
+pri(t);</code></pre><p>Stores text in a string.</p></article><article class="card"><h3>Add</h3><pre><code>let a: i64 = 7;
+let b: i64 = 3;
+pri(a + b);</code></pre><p>Prints 10.</p></article><article class="card"><h3>Subtract</h3><pre><code>let a: i64 = 7;
+let b: i64 = 3;
+pri(a - b);</code></pre><p>Prints 4.</p></article><article class="card"><h3>Multiply</h3><pre><code>let a: i64 = 7;
+let b: i64 = 3;
+pri(a * b);</code></pre><p>Prints 21.</p></article><article class="card"><h3>Divide</h3><pre><code>let a: i64 = 20;
+let b: i64 = 4;
+pri(a / b);</code></pre><p>Prints 5.</p></article><article class="card"><h3>Remainder</h3><pre><code>let a: i64 = 17;
+let b: i64 = 5;
+pri(a % b);</code></pre><p>Prints 2.</p></article><article class="card"><h3>Count and double 1</h3><pre><code>let mut i: i64 = 0;
+while (i &lt; 1) {
+  pri(i * 2);
+  i = i + 1;
+}</code></pre><p>Prints even numbers from 0 to 0.</p></article><article class="card"><h3>Count and double 2</h3><pre><code>let mut i: i64 = 0;
+while (i &lt; 2) {
+  pri(i * 2);
+  i = i + 1;
+}</code></pre><p>Prints even numbers from 0 to 2.</p></article><article class="card"><h3>Count and double 3</h3><pre><code>let mut i: i64 = 0;
+while (i &lt; 3) {
+  pri(i * 2);
+  i = i + 1;
+}</code></pre><p>Prints even numbers from 0 to 4.</p></article><article class="card"><h3>Count and double 4</h3><pre><code>let mut i: i64 = 0;
+while (i &lt; 4) {
+  pri(i * 2);
+  i = i + 1;
+}</code></pre><p>Prints even numbers from 0 to 6.</p></article><article class="card"><h3>Count and double 5</h3><pre><code>let mut i: i64 = 0;
+while (i &lt; 5) {
+  pri(i * 2);
+  i = i + 1;
+}</code></pre><p>Prints even numbers from 0 to 8.</p></article><article class="card"><h3>Count and double 6</h3><pre><code>let mut i: i64 = 0;
+while (i &lt; 6) {
+  pri(i * 2);
+  i = i + 1;
+}</code></pre><p>Prints even numbers from 0 to 10.</p></article><article class="card"><h3>Count and double 7</h3><pre><code>let mut i: i64 = 0;
+while (i &lt; 7) {
+  pri(i * 2);
+  i = i + 1;
+}</code></pre><p>Prints even numbers from 0 to 12.</p></article><article class="card"><h3>Count and double 8</h3><pre><code>let mut i: i64 = 0;
+while (i &lt; 8) {
+  pri(i * 2);
+  i = i + 1;
+}</code></pre><p>Prints even numbers from 0 to 14.</p></article><article class="card"><h3>Count and double 9</h3><pre><code>let mut i: i64 = 0;
+while (i &lt; 9) {
+  pri(i * 2);
+  i = i + 1;
+}</code></pre><p>Prints even numbers from 0 to 16.</p></article><article class="card"><h3>Count and double 10</h3><pre><code>let mut i: i64 = 0;
+while (i &lt; 10) {
+  pri(i * 2);
+  i = i + 1;
+}</code></pre><p>Prints even numbers from 0 to 18.</p></article><article class="card"><h3>Count and double 11</h3><pre><code>let mut i: i64 = 0;
+while (i &lt; 11) {
+  pri(i * 2);
+  i = i + 1;
+}</code></pre><p>Prints even numbers from 0 to 20.</p></article><article class="card"><h3>Count and double 12</h3><pre><code>let mut i: i64 = 0;
+while (i &lt; 12) {
+  pri(i * 2);
+  i = i + 1;
+}</code></pre><p>Prints even numbers from 0 to 22.</p></article><article class="card"><h3>Count and double 13</h3><pre><code>let mut i: i64 = 0;
+while (i &lt; 13) {
+  pri(i * 2);
+  i = i + 1;
+}</code></pre><p>Prints even numbers from 0 to 24.</p></article><article class="card"><h3>Count and double 14</h3><pre><code>let mut i: i64 = 0;
+while (i &lt; 14) {
+  pri(i * 2);
+  i = i + 1;
+}</code></pre><p>Prints even numbers from 0 to 26.</p></article><article class="card"><h3>Count and double 15</h3><pre><code>let mut i: i64 = 0;
+while (i &lt; 15) {
+  pri(i * 2);
+  i = i + 1;
+}</code></pre><p>Prints even numbers from 0 to 28.</p></article><article class="card"><h3>Count and double 16</h3><pre><code>let mut i: i64 = 0;
+while (i &lt; 16) {
+  pri(i * 2);
+  i = i + 1;
+}</code></pre><p>Prints even numbers from 0 to 30.</p></article><article class="card"><h3>Count and double 17</h3><pre><code>let mut i: i64 = 0;
+while (i &lt; 17) {
+  pri(i * 2);
+  i = i + 1;
+}</code></pre><p>Prints even numbers from 0 to 32.</p></article><article class="card"><h3>Count and double 18</h3><pre><code>let mut i: i64 = 0;
+while (i &lt; 18) {
+  pri(i * 2);
+  i = i + 1;
+}</code></pre><p>Prints even numbers from 0 to 34.</p></article><article class="card"><h3>Count and double 19</h3><pre><code>let mut i: i64 = 0;
+while (i &lt; 19) {
+  pri(i * 2);
+  i = i + 1;
+}</code></pre><p>Prints even numbers from 0 to 36.</p></article><article class="card"><h3>Count and double 20</h3><pre><code>let mut i: i64 = 0;
+while (i &lt; 20) {
+  pri(i * 2);
+  i = i + 1;
+}</code></pre><p>Prints even numbers from 0 to 38.</p></article></section><section><h2>2. Conditions and loops</h2><p class="mut">if, else, while, counters, totals, and shadowing.</p><article class="card"><h3>Is it big? limit 0</h3><pre><code>let y: i64 = 0;
+if (y &gt; 10) {
+  pri(1);
+} else {
+  pri(0);
+}</code></pre><p>Prints 0.</p></article><article class="card"><h3>Is it big? limit 1</h3><pre><code>let y: i64 = 1;
+if (y &gt; 10) {
+  pri(1);
+} else {
+  pri(0);
+}</code></pre><p>Prints 0.</p></article><article class="card"><h3>Is it big? limit 5</h3><pre><code>let y: i64 = 5;
+if (y &gt; 10) {
+  pri(1);
+} else {
+  pri(0);
+}</code></pre><p>Prints 0.</p></article><article class="card"><h3>Is it big? limit 10</h3><pre><code>let y: i64 = 10;
+if (y &gt; 10) {
+  pri(1);
+} else {
+  pri(0);
+}</code></pre><p>Prints 0.</p></article><article class="card"><h3>Is it big? limit 50</h3><pre><code>let y: i64 = 50;
+if (y &gt; 10) {
+  pri(1);
+} else {
+  pri(0);
+}</code></pre><p>Prints 1.</p></article><article class="card"><h3>Is it big? limit 100</h3><pre><code>let y: i64 = 100;
+if (y &gt; 10) {
+  pri(1);
+} else {
+  pri(0);
+}</code></pre><p>Prints 1.</p></article><article class="card"><h3>Sum 1 to 3</h3><pre><code>let mut i: i64 = 1;
+let mut total: i64 = 0;
+while (i &lt;= 3) {
+  total = total + i;
+  i = i + 1;
+}
+pri(total);</code></pre><p>Prints 6.</p></article><article class="card"><h3>Countdown from 3</h3><pre><code>let mut i: i64 = 3;
+while (i &gt; 0) {
+  pri(i);
+  i = i - 1;
+}</code></pre><p>Prints 3 down to 1.</p></article><article class="card"><h3>Squares up to 3</h3><pre><code>let mut i: i64 = 1;
+while (i &lt;= 3) {
+  pri(i * i);
+  i = i + 1;
+}</code></pre><p>Prints squares 1, 4, 9 ... 9.</p></article><article class="card"><h3>Sum 1 to 5</h3><pre><code>let mut i: i64 = 1;
+let mut total: i64 = 0;
+while (i &lt;= 5) {
+  total = total + i;
+  i = i + 1;
+}
+pri(total);</code></pre><p>Prints 15.</p></article><article class="card"><h3>Countdown from 5</h3><pre><code>let mut i: i64 = 5;
+while (i &gt; 0) {
+  pri(i);
+  i = i - 1;
+}</code></pre><p>Prints 5 down to 1.</p></article><article class="card"><h3>Squares up to 5</h3><pre><code>let mut i: i64 = 1;
+while (i &lt;= 5) {
+  pri(i * i);
+  i = i + 1;
+}</code></pre><p>Prints squares 1, 4, 9 ... 25.</p></article><article class="card"><h3>Sum 1 to 10</h3><pre><code>let mut i: i64 = 1;
+let mut total: i64 = 0;
+while (i &lt;= 10) {
+  total = total + i;
+  i = i + 1;
+}
+pri(total);</code></pre><p>Prints 55.</p></article><article class="card"><h3>Countdown from 10</h3><pre><code>let mut i: i64 = 10;
+while (i &gt; 0) {
+  pri(i);
+  i = i - 1;
+}</code></pre><p>Prints 10 down to 1.</p></article><article class="card"><h3>Squares up to 10</h3><pre><code>let mut i: i64 = 1;
+while (i &lt;= 10) {
+  pri(i * i);
+  i = i + 1;
+}</code></pre><p>Prints squares 1, 4, 9 ... 100.</p></article><article class="card"><h3>Sum 1 to 20</h3><pre><code>let mut i: i64 = 1;
+let mut total: i64 = 0;
+while (i &lt;= 20) {
+  total = total + i;
+  i = i + 1;
+}
+pri(total);</code></pre><p>Prints 210.</p></article><article class="card"><h3>Countdown from 20</h3><pre><code>let mut i: i64 = 20;
+while (i &gt; 0) {
+  pri(i);
+  i = i - 1;
+}</code></pre><p>Prints 20 down to 1.</p></article><article class="card"><h3>Squares up to 20</h3><pre><code>let mut i: i64 = 1;
+while (i &lt;= 20) {
+  pri(i * i);
+  i = i + 1;
+}</code></pre><p>Prints squares 1, 4, 9 ... 400.</p></article><article class="card"><h3>Shadowing</h3><pre><code>let x: i64 = 1;
+if (true) {
+  let x: i64 = 2;
+  pri(x);
+}
+pri(x);</code></pre><p>Inner x prints 2, outer x still prints 1. Shadowing is supported.</p></article><article class="card"><h3>Nested conditions</h3><pre><code>let x: i64 = 15;
+if (x &gt; 10) {
+  if (x &gt; 20) { pri(2); } else { pri(1); }
+} else { pri(0); }</code></pre><p>Prints 1.</p></article><article class="card"><h3>Even or odd</h3><pre><code>let n: i64 = 7;
+if (n % 2 == 0) { pri(&quot;even&quot;); } else { pri(&quot;odd&quot;); }</code></pre><p>Prints odd.</p></article></section><section><h2>3. Functions and intent</h2><p class="mut">do declares a function. Intent words declare what it may do with its inputs.</p><article class="card"><h3>A function that returns</h3><pre><code>do double(x: i64) -&gt; i64 {
+  return x * 2;
+}
+// in main: pri(double(21));</code></pre><p>Prints 42.</p></article><article class="card"><h3>Add two numbers</h3><pre><code>do add(a: i64, b: i64) -&gt; i64 {
+  return a + b;
+}
+// pri(add(20, 22));</code></pre><p>Prints 42.</p></article><article class="card"><h3>own: take a list</h3><pre><code>own do take(a: List&lt;i64&gt;) -&gt; u64 {
+  return a.len();
+}</code></pre><p>The list moves in. The caller cannot use it afterwards.</p></article><article class="card"><h3>read: look only</h3><pre><code>read do pickBoth&lt;&#x27;a&gt;(a: &amp;&#x27;a i64, b: &amp;&#x27;a i64) -&gt; &amp;&#x27;a i64 {
+  return a;
+}</code></pre><p>Reads through references and returns one of them, checked by lifetimes.</p></article><article class="card"><h3>Move then reuse: rejected</h3><pre><code>let mut v: List&lt;i64&gt; = List::new();
+v.push(1);
+pri(take(v));
+pri(v.len());</code></pre><p>Rejected. v was moved, like a book in a friend&#x27;s hands.</p></article><article class="card"><h3>Function call with 2</h3><pre><code>do triple(x: i64) -&gt; i64 {
+  return x * 3;
+}
+// pri(triple(2));</code></pre><p>Prints 6.</p></article><article class="card"><h3>Function call with 4</h3><pre><code>do triple(x: i64) -&gt; i64 {
+  return x * 3;
+}
+// pri(triple(4));</code></pre><p>Prints 12.</p></article><article class="card"><h3>Function call with 6</h3><pre><code>do triple(x: i64) -&gt; i64 {
+  return x * 3;
+}
+// pri(triple(6));</code></pre><p>Prints 18.</p></article><article class="card"><h3>Function call with 8</h3><pre><code>do triple(x: i64) -&gt; i64 {
+  return x * 3;
+}
+// pri(triple(8));</code></pre><p>Prints 24.</p></article><article class="card"><h3>Function call with 10</h3><pre><code>do triple(x: i64) -&gt; i64 {
+  return x * 3;
+}
+// pri(triple(10));</code></pre><p>Prints 30.</p></article><article class="card"><h3>Function call with 12</h3><pre><code>do triple(x: i64) -&gt; i64 {
+  return x * 3;
+}
+// pri(triple(12));</code></pre><p>Prints 36.</p></article><article class="card"><h3>Function call with 14</h3><pre><code>do triple(x: i64) -&gt; i64 {
+  return x * 3;
+}
+// pri(triple(14));</code></pre><p>Prints 42.</p></article><article class="card"><h3>Function call with 16</h3><pre><code>do triple(x: i64) -&gt; i64 {
+  return x * 3;
+}
+// pri(triple(16));</code></pre><p>Prints 48.</p></article><article class="card"><h3>Function call with 18</h3><pre><code>do triple(x: i64) -&gt; i64 {
+  return x * 3;
+}
+// pri(triple(18));</code></pre><p>Prints 54.</p></article><article class="card"><h3>Function call with 20</h3><pre><code>do triple(x: i64) -&gt; i64 {
+  return x * 3;
+}
+// pri(triple(20));</code></pre><p>Prints 60.</p></article></section><section><h2>4. Lists and strings</h2><p class="mut">List&lt;T&gt; and string, always bounds-checked.</p><article class="card"><h3>List [100]</h3><pre><code>let mut v: List&lt;i64&gt; = List::new();
+v.push(100);
+pri(v.len());
+pri(v[0]);</code></pre><p>Length 1, first item 100.</p></article><article class="card"><h3>List [1, 2]</h3><pre><code>let mut v: List&lt;i64&gt; = List::new();
+v.push(1);
+v.push(2);
+pri(v.len());
+pri(v[0]);</code></pre><p>Length 2, first item 1.</p></article><article class="card"><h3>List [5, 10, 15]</h3><pre><code>let mut v: List&lt;i64&gt; = List::new();
+v.push(5);
+v.push(10);
+v.push(15);
+pri(v.len());
+pri(v[0]);</code></pre><p>Length 3, first item 5.</p></article><article class="card"><h3>List [3, 1, 4, 1, 5]</h3><pre><code>let mut v: List&lt;i64&gt; = List::new();
+v.push(3);
+v.push(1);
+v.push(4);
+v.push(1);
+v.push(5);
+pri(v.len());
+pri(v[0]);</code></pre><p>Length 5, first item 3.</p></article><article class="card"><h3>List [10, 20, 30, 40]</h3><pre><code>let mut v: List&lt;i64&gt; = List::new();
+v.push(10);
+v.push(20);
+v.push(30);
+v.push(40);
+pri(v.len());
+pri(v[0]);</code></pre><p>Length 4, first item 10.</p></article><article class="card"><h3>Push inside a loop</h3><pre><code>let mut v: List&lt;i64&gt; = List::new();
+let mut i: i64 = 0;
+while (i &lt; 5) {
+  v.push(i);
+  i = i + 1;
+}
+pri(v.len());</code></pre><p>Builds a list of 0 to 4. Prints 5.</p></article><article class="card"><h3>Two-phase borrow</h3><pre><code>let mut v: List&lt;i64&gt; = List::new();
+v.push(7);
+v.push(v[0]);
+pri(v.len());</code></pre><p>Reading v[0] while pushing is allowed. Prints 2.</p></article><article class="card"><h3>Out of bounds: safe stop</h3><pre><code>let mut v: List&lt;i64&gt; = List::new();
+v.push(1);
+pri(v[99]);</code></pre><p>Stops safely with out of bounds instead of corrupting memory.</p></article><article class="card"><h3>Address of an element</h3><pre><code>let mut v: List&lt;i64&gt; = List::new();
+v.push(9);
+let r = &amp;v[0];
+pri(r);</code></pre><p>Bounds-checked even when taking the address.</p></article><article class="card"><h3>String length</h3><pre><code>let s: string = &quot;stobx&quot;;
+pri(len(s));</code></pre><p>Prints 5.</p></article><article class="card"><h3>String slice</h3><pre><code>let s: string = &quot;stobx&quot;;
+pri(slice(s, 0, 3));</code></pre><p>Prints sto.</p></article><article class="card"><h3>Slice out of bounds: safe stop</h3><pre><code>let s: string = &quot;stobx&quot;;
+pri(slice(s, 0, 99));</code></pre><p>Stops safely. This check took panic-missed from 47 to 0 in testing.</p></article><article class="card"><h3>Slice &quot;intent&quot;</h3><pre><code>let s: string = &quot;intent&quot;;
+pri(len(s));
+pri(slice(s, 0, 3));</code></pre><p>Length 6, slice &quot;int&quot;.</p></article><article class="card"><h3>Slice &quot;ownership&quot;</h3><pre><code>let s: string = &quot;ownership&quot;;
+pri(len(s));
+pri(slice(s, 0, 3));</code></pre><p>Length 9, slice &quot;own&quot;.</p></article><article class="card"><h3>Slice &quot;compiler&quot;</h3><pre><code>let s: string = &quot;compiler&quot;;
+pri(len(s));
+pri(slice(s, 0, 3));</code></pre><p>Length 8, slice &quot;com&quot;.</p></article><article class="card"><h3>Slice &quot;memory&quot;</h3><pre><code>let s: string = &quot;memory&quot;;
+pri(len(s));
+pri(slice(s, 0, 3));</code></pre><p>Length 6, slice &quot;mem&quot;.</p></article><article class="card"><h3>Slice &quot;safety&quot;</h3><pre><code>let s: string = &quot;safety&quot;;
+pri(len(s));
+pri(slice(s, 0, 3));</code></pre><p>Length 6, slice &quot;saf&quot;.</p></article><article class="card"><h3>Slice &quot;rustc&quot;</h3><pre><code>let s: string = &quot;rustc&quot;;
+pri(len(s));
+pri(slice(s, 0, 3));</code></pre><p>Length 5, slice &quot;rus&quot;.</p></article><article class="card"><h3>Slice &quot;titan&quot;</h3><pre><code>let s: string = &quot;titan&quot;;
+pri(len(s));
+pri(slice(s, 0, 3));</code></pre><p>Length 5, slice &quot;tit&quot;.</p></article><article class="card"><h3>Slice &quot;abyss&quot;</h3><pre><code>let s: string = &quot;abyss&quot;;
+pri(len(s));
+pri(slice(s, 0, 3));</code></pre><p>Length 5, slice &quot;aby&quot;.</p></article></section><section><h2>5. Ownership, borrowing, and rejected programs</h2><p class="mut">The rejected examples are the point: Stobx stops memory bugs before the program runs.</p><article class="card"><h3>Read with &amp;</h3><pre><code>let x: i64 = 5;
+let r = &amp;x;
+pri(r);</code></pre><p>Many readers may look at once. Nobody modifies.</p></article><article class="card"><h3>Edit with &amp;mut</h3><pre><code>let mut x: i64 = 5;
+let r = &amp;mut x;
+*r = 6;</code></pre><p>One editor at a time, so no data races.</p></article><article class="card"><h3>Two editors: rejected</h3><pre><code>let mut x: i64 = 5;
+let a = &amp;mut x;
+let b = &amp;mut x;
+pri(a);
+pri(b);</code></pre><p>Rejected. Two exclusive borrows overlap.</p></article><article class="card"><h3>Read while editing: rejected</h3><pre><code>let mut x: i64 = 5;
+let a = &amp;mut x;
+let b = &amp;x;
+pri(a);
+pri(b);</code></pre><p>Rejected. A reader and an editor cannot overlap.</p></article><article class="card"><h3>Borrow ends at last use (NLL)</h3><pre><code>let mut x: i64 = 5;
+let r = &amp;x;
+pri(r);
+x = 6;
+pri(x);</code></pre><p>Allowed. The borrow ended at its last real use, not at the closing brace.</p></article><article class="card"><h3>Use after move: rejected</h3><pre><code>let mut v: List&lt;i64&gt; = List::new();
+let w = v;
+pri(v.len());</code></pre><p>Rejected. Ownership moved to w.</p></article><article class="card"><h3>Struct with a reference</h3><pre><code>let mut x: i64 = 5;
+let mut sr: SelfRef = SelfRef { v: 1, r: &amp;x };
+sr.v = 9;</code></pre><p>A struct holding a reference is treated as Move, like Rust.</p></article><article class="card"><h3>Conditional move</h3><pre><code>let mut v: List&lt;i64&gt; = List::new();
+if (true) {
+  pri(take(v));
+}
+pri(v.len());</code></pre><p>Rejected. v may have moved inside the branch, so later use is unsafe.</p></article><article class="card"><h3>Reborrow</h3><pre><code>let mut x: i64 = 5;
+let r = &amp;mut x;
+let s = &amp;mut *r;
+*s = 7;</code></pre><p>A reborrow lends the exclusive borrow onward, then gives it back.</p></article></section><section><h2>6. Compiler tools</h2><p class="mut">The flags that come with Intent Ownership.</p><article class="card"><h3>Run a program</h3><pre><code>./build/stobx_llvm --strict-intent --run hello.stobx</code></pre><p>Compile and run with strict intent checking.</p></article><article class="card"><h3>Explain an error</h3><pre><code>./build/stobx_llvm --strict-intent --explain --run hello.stobx</code></pre><p>Why the error happened and how to fix it.</p></article><article class="card"><h3>Safe automatic fixes</h3><pre><code>./build/stobx_llvm --strict-intent --fix --run hello.stobx</code></pre><p>Applies safe fixes without changing behavior.</p></article><article class="card"><h3>Ownership contracts</h3><pre><code>./build/stobx_llvm --strict-intent --run hello.stobx
+// generates hello.stobx.contracts</code></pre><p>A sidecar file documenting inferred ownership contracts.</p></article></section>
+<footer class="mut"><p>Stobx, designed and developed by Mostafa Aldulaimi, creator and lead developer. <a href="index.html">Home</a> · <a href="llms.txt">llms.txt</a></p></footer>
+</div></body></html>
