@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stobx — a memory-safe language without the fight</title>
+<style>
+  body { font-family: system-ui, sans-serif; background:#0d1117; color:#e6edf3;
+         margin:0; padding:40px 20px; line-height:1.6; }
+  main { max-width:760px; margin:0 auto; }
+  h1 { font-size:3rem; margin-bottom:0; }
+  .tag { color:#8b949e; font-size:1.2rem; margin-top:4px; }
+  h2 { margin-top:48px; border-bottom:1px solid #21262d; padding-bottom:8px; }
+  pre { background:#161b22; border:1px solid #21262d; border-radius:8px;
+        padding:16px; overflow-x:auto; }
+  code { font-family:ui-monospace, monospace; }
+  .cards { display:flex; gap:12px; flex-wrap:wrap; }
+  .card { flex:1; min-width:200px; background:#161b22; border:1px solid #21262d;
+          border-radius:8px; padding:16px; }
+  .card b { color:#3fb950; }
+  a { color:#58a6ff; }
+  footer { margin-top:64px; color:#8b949e; font-size:.9rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Stobx</h1>
+  <p class="tag">My own programming language. Memory safe like Rust, but you
+  just write read, edit, or own and the compiler figures out the rest.</p>
+
+  <h2>What it looks like</h2>
+  <pre><code>own do take(a: List&lt;i64&gt;) -&gt; u64 {
+    return a.len();
+}
+
+do main() -&gt; i32 {
+    let mut v: List&lt;i64&gt; = List::new();
+    v.push(1);
+    v.push(2);
+    pri(take(v));
+    return 0;
+}</code></pre>
+  <p>No <code>&amp;</code>, no <code>&amp;mut</code>, no lifetimes written
+  anywhere. The intent word on the function says everything.</p>
+
+  <h2>Intent Ownership</h2>
+  <div class="cards">
+    <div class="card"><b>read</b><br>I only look at it. Others can look too.</div>
+    <div class="card"><b>edit</b><br>I change it. Nobody else touches it meanwhile.</div>
+    <div class="card"><b>own</b><br>It's mine now. The old owner can't use it.</div>
+  </div>
+  <p>That's the whole idea. You say what you mean to do with a value,
+  and the compiler checks that nobody breaks the rules.</p>
+
+  <h2>Is it actually safe?</h2>
+  <p>Stobx is differential-tested against rustc: thousands of generated
+  programs are fed to both compilers, and they have to agree on what's
+  accepted, what's rejected, and what the program prints.</p>
+
+  <h2>Get it</h2>
+  <p>The compiler, examples, and everything else live on
+  <a href="https://github.com/stobx593210-cyber/stobx">GitHub</a>.</p>
+
+  <footer>Built from scratch. Still growing.</footer>
+</main>
+</body>
+</html>
