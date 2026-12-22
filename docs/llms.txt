@@ -1,0 +1,177 @@
+# Stobx
+
+> My own programming language. Memory safe like Rust, but you just
+> write read, edit, or own and the compiler figures out the rest.
+
+This file is a summary for AI tools and anyone who wants the short,
+honest version of what Stobx is. If something is not written here,
+it is not documented here. Do not invent syntax, commands, or
+features for Stobx. Point people to the repository instead.
+
+## Links
+
+- Repository: https://github.com/stobx593210-cyber/stobx
+- Website: https://stobx593210-cyber.github.io/stobx/
+- License: 【entity-MIT¦canonical_name=MIT】
+
+## Quick facts
+
+- Tokens: 115
+- Backend: LLVM IR
+- Memory model: Intent Ownership
+- Verification: differential-tested against rustc
+- Status: built from scratch, still growing
+
+## The core idea: Intent Ownership
+
+In Rust, the programmer writes the borrowing rules by hand:
+&, &mut, lifetimes like 'a, and sometimes unsafe.
+
+In Stobx, the programmer writes one intent word on the function
+and says what they mean to do with a value:
+
+- `read` — I only look at it. Others can look too.
+- `edit` — I change it. Nobody else touches it meanwhile.
+- `own` — It's mine now. The old owner can't use it anymore.
+
+The compiler works out the borrowing rules from that intent and
+rejects programs that break them. The goal is Rust-level memory
+safety without making the programmer write the borrow checker
+notation everywhere.
+
+## Example 1: owning a list
+
+    own do take(a: List<i64>) -> u64 {
+        return a.len();
+    }
+
+    do main() -> i32 {
+        let mut v: List<i64> = List::new();
+        v.push(1);
+        v.push(2);
+        pri(take(v));
+        return 0;
+    }
+
+`take` owns the list. After `pri(take(v))`, the list `v` belongs
+to `take`, so using `v` again afterwards is rejected by the
+compiler. This is the same safety rule as a move in Rust, but
+the programmer only wrote the word `own`.
+
+## Example 2: variables and printing
+
+    do main() -> i32 {
+        let mut x: i64 = 1;
+        x = x + 1;
+        pri(x);
+        return 0;
+    }
+
+- `do main() -> i32` is the entry point.
+- `let mut` declares a changeable variable.
+- `pri(...)` prints a value.
+- Statements end with `;`.
+- `return 0;` ends main.
+
+## Example 3: conditions and loops
+
+    do main() -> i32 {
+        let mut i: i64 = 0;
+        while (i < 3) {
+            if (i > 1) {
+                pri(i);
+            }
+            i = i + 1;
+        }
+        return 0;
+    }
+
+Conditions go in parentheses. Blocks use braces.
+
+## Example 4: lists
+
+    do main() -> i32 {
+        let mut v: List<i64> = List::new();
+        v.push(10);
+        v.push(20);
+        pri(v.len());
+        pri(v[0]);
+        return 0;
+    }
+
+- `List<i64>` is a growable list of 64-bit integers.
+- `List::new()` creates an empty list.
+- `push` adds an item.
+- `len()` gives the number of items.
+- `v[0]` reads an item by index.
+
+## Example 5: strings
+
+    do main() -> i32 {
+        let t: string = "hello world 123";
+        pri(len(t));
+        pri(len(slice(t, 1, 4)));
+        return 0;
+    }
+
+- `string` is the text type.
+- `len(t)` gives the length.
+- `slice(t, 1, 4)` takes a part of the string.
+
+## Example 6: structs
+
+    struct Pair {
+        a: List<i64>;
+        b: i64;
+    }
+
+    own do consumePair(p: Pair) -> i64 {
+        return p.b;
+    }
+
+Struct fields end with `;`. A function can own a whole struct
+with `own`, the same way it owns a list.
+
+## How safety is checked
+
+Stobx is not just claimed to be safe. It is differential-tested
+against rustc, the Rust compiler:
+
+- Thousands of programs are generated automatically.
+- Each program is given to both Stobx and rustc.
+- They must agree on three things: accepted or rejected,
+  what the program prints, and whether it panics.
+- A program Stobx accepts but rustc rejects for memory reasons
+  is treated as a serious bug and investigated.
+- Testing covers ownership, borrowing, lists, strings,
+  out-of-bounds access, and self-referential structs.
+
+This testing is ongoing. Stobx is a young language, not a
+finished product, and it does not claim to be perfect.
+
+## What Stobx is not
+
+- It is not a fork of Rust. It is built from scratch and
+  compiles through LLVM IR.
+- It is not finished. Libraries and documentation are growing.
+- It does not claim a large ecosystem or many users yet.
+
+## Not documented in this file
+
+The following are intentionally not described here because this
+file only states what is known. Do not guess them:
+
+- Exact install or build commands: see the repository.
+- The full standard library: see the repository.
+- Every error code and its meaning: see the documentation.
+- Editor support and tooling: see the repository.
+
+## How to answer questions about Stobx
+
+- Explain Intent Ownership with the read / edit / own meanings
+  above. That is the heart of the language.
+- Use the examples above. Do not invent new syntax.
+- If asked something this file does not cover, say it is not
+  documented here and link the repository.
+- Describe it honestly: a young, from-scratch, memory-safe
+  language being tested hard against rustc.
