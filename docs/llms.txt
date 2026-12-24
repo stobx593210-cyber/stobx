@@ -53,8 +53,8 @@ Creator and lead developer: Mostafa Aldulaimi (The Intent Architect)
 - if/else and while work as expected
 - List: let mut v: List<i64> = List::new(); v.push(100); v[0]; v.len()
 - Strings: len(s), slice(s, 0, 3); out of bounds stops safely
-- Structs group related values, e.g. SelfRef { v: 1, r: &x }
-- Memory in three lines: &x to read, &mut x to edit (one at a time), after a move you cannot touch it
+- Structs group related values, e.g. struct Player { hp: i64; }
+- Intent in three lines: do show(read p: Player), do heal(edit p: Player, n: i64), do retire(own p: Player). Never write borrow symbols or lifetimes; I010 rejects them
 - Run: ./build/stobx_llvm --strict-intent --run hello.stobx ; add --explain for plain explanations, --fix for safe automatic fixes
 
 ## Pure Intent verification (no & / &mut / lifetimes written)

@@ -92,15 +92,17 @@ let s: string = "stobx";
 pri(len(s));
 pri(slice(s, 0, 3));   // "sto"</code></pre>
 <p>Go out of bounds, like <code>v[99]</code>, and Stobx stops you safely instead of corrupting memory.</p>
-<h3>Structs and memory in three lines</h3>
-<pre><code>let mut x: i64 = 5;
-let mut sr: SelfRef = SelfRef { v: 1, r: &amp;x };
-sr.v = 9;</code></pre>
+<h3>Structs and intent in three lines</h3>
+<pre><code>struct Player { hp: i64; }
+do show(read p: Player) -&gt; i64 { return p.hp; }
+do heal(edit p: Player, n: i64) { p.hp = p.hp + n; }
+do retire(own p: Player) -&gt; i64 { return p.hp; }</code></pre>
 <ul>
-<li>Only reading? Take <code>&amp;x</code>.</li>
-<li>Need to change it? Take <code>&amp;mut x</code>, one at a time.</li>
-<li>Gave it away with a move? You cannot touch it anymore, like a book in a friend's hands.</li>
+<li>Only reading? Declare <code>read</code>. Many readers at once.</li>
+<li>Need to change it? Declare <code>edit</code>, one editor at a time, ownership stays with the caller.</li>
+<li>Giving it away? Declare <code>own</code>. After the call you cannot touch it anymore, like a book in a friend's hands.</li>
 </ul>
+<p>No borrow symbols, no lifetimes, nothing at the call site. Writing them anyway is rejected with error I010.</p>
 <h3>Run it</h3>
 <pre><code>./build/stobx_llvm --strict-intent --run hello.stobx</code></pre>
 <p>Add <code>--explain</code> for plain explanations, <code>--fix</code> for safe automatic fixes. More in the <a href="examples.html">100 pure-intent examples</a>.</p>
@@ -140,24 +142,26 @@ sr.v = 9;</code></pre>
 
 <section id="example"><div class="wrap">
 <h2>A taste of Stobx</h2>
-<pre><code><span class="kw">own do</span> <span class="fn">take</span>(a: List&lt;i64&gt;) -&gt; u64 { <span class="kw">return</span> a.len(); }
-<span class="kw">read do</span> <span class="fn">pickBoth</span>&lt;'a&gt;(a: &amp;'a i64, b: &amp;'a i64) -&gt; &amp;'a i64 { <span class="kw">return</span> a; }
+<pre><code><span class="kw">do</span> <span class="fn">peek</span>(read v: List&lt;i64&gt;) -&gt; i64 { <span class="kw">return</span> v[<span class="num">0</span>]; }
+<span class="kw">do</span> <span class="fn">bump</span>(edit v: List&lt;i64&gt;, d: i64) { v[<span class="num">0</span>] = v[<span class="num">0</span>] + d; }
+<span class="kw">do</span> <span class="fn">take</span>(own v: List&lt;i64&gt;) -&gt; i64 { <span class="kw">return</span> v.len(); }
 
 <span class="kw">do</span> <span class="fn">main</span>() -&gt; i32 {
-  <span class="kw">let mut</span> x: i64 = <span class="num">1</span>;
   <span class="kw">let mut</span> v: List&lt;i64&gt; = List::new();
   v.push(<span class="num">1</span>);
-  pri(take(v));        <span class="cm">// v moves here</span>
+  pri(peek(v));        <span class="cm">// read: look, never touch</span>
+  bump(v, <span class="num">10</span>);       <span class="cm">// edit: change, then give back</span>
+  pri(take(v));        <span class="cm">// own: v moves here</span>
   <span class="cm">// pri(v.len());     // rejected: v was moved</span>
   <span class="kw">return</span> <span class="num">0</span>;
 }</code></pre>
-<p class="mut">Run today with <code>./build/stobx_llvm --strict-intent --no-fix --run src/code.stobx</code>. A unified CLI (<code>stobx run / build -o / check / fix</code>) is the next milestone.</p>
+<p class="mut">Three intents, zero borrow syntax. Run today with <code>./build/stobx_llvm --strict-intent --no-fix --run src/code.stobx</code>. A unified CLI (<code>stobx run / build -o / check / fix</code>) is the next milestone.</p>
 </div></section>
 
 <section id="compiler"><div class="wrap">
 <h2>Inside the compiler</h2>
 <div class="grid">
-<div class="card"><b>Frontend</b><p>Parser and AST for <code>do</code> functions, structs with lifetimes such as <code>SelfRef&lt;'a&gt;</code>, enums, traits, <code>List&lt;T&gt;</code>, strings, loops, and references.</p></div>
+<div class="card"><b>Frontend</b><p>Parser and AST for <code>do</code> functions, structs, enums, traits, <code>List&lt;T&gt;</code>, strings, and loops. Legacy reference and lifetime machinery remains internal to the checker, not surface syntax.</p></div>
 <div class="card"><b>Semantic analysis</b><p>Type and scope checking, including variable shadowing in nested scopes.</p></div>
 <div class="card"><b>Ownership core</b><p>14 files: type classification (Copy / Move / NeedsDrop), move tracking across branches and loops, an NLL borrow checker with reborrows and two-phase borrows, drop elaboration, diagnostics, and the intent synthesizer.</p></div>
 <div class="card"><b>Code generation</b><p>Real machine code through LLVM IR, with runtime bounds checks on list indexing, address-of-element, and string slicing, plus safe zeroing on moves.</p></div>
@@ -184,7 +188,7 @@ sr.v = 9;</code></pre>
 <tr><td>fuzz_nightmare.py</td><td>5,000</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td class="ok">100% match</td></tr>
 <tr><td>fuzz_hell.py</td><td>5,000</td><td>0</td><td>1*</td><td>0</td><td>0</td><td>0</td><td>4,826/4,826, *safe panic like Rust</td></tr>
 <tr><td>fuzz_titan.py</td><td>5,000</td><td>0</td><td>0</td><td>0</td><td>0</td><td>43</td><td class="ok">VERDICT: CLEAN</td></tr>
-<tr><td>fuzz_abyss.py current</td><td>5,000</td><td class="bad">1</td><td class="bad">2</td><td>0</td><td>0</td><td>27</td><td class="warn">99.36%, root cause found, patch ready</td></tr>
+<tr><td>fuzz_abyss.py latest</td><td>5,000</td><td>0</td><td>0</td><td>0</td><td>0</td><td>20</td><td class="ok">VERDICT: CLEAN</td></tr>
 <tr><td>fuzz_intent_god.py (pure intent)</td><td>900</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td class="ok">900/900</td></tr>
 <tr><td>fuzz_intent_omega.py (pure intent)</td><td>5,000</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td class="ok">4,500/4,500 agreement, 500 I010 blocked</td></tr>
 <tr><td>fuzz_intent_final.py (pure intent)</td><td>5,000</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td class="ok">4,500/4,500 agreement, 500 I010 blocked</td></tr>
