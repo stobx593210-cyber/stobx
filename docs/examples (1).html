@@ -1,0 +1,667 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stobx Examples — 100 pure-intent examples</title>
+<meta name="description" content="100 Stobx examples in pure Intent Ownership: read, edit, own. No borrow syntax anywhere. From printing 42 to a mini game loop, including rejected programs.">
+<style>body{margin:0;font-family:system-ui,sans-serif;background:#0b0e14;color:#e6ebf5;line-height:1.6}.wrap{max-width:900px;margin:0 auto;padding:24px 20px}a{color:#7cc7ff}h1{font-size:42px}h2{margin-top:48px;border-top:1px solid #232c42;padding-top:28px}.mut{color:#9aa7bd}.card{background:#121826;border:1px solid #232c42;border-radius:14px;padding:16px 18px;margin:14px 0}pre{background:#0d1220;border:1px solid #232c42;border-radius:10px;padding:14px;overflow:auto}code{font-family:ui-monospace,Consolas,monospace;color:#bfe3ff;font-size:14px}</style></head>
+<body><div class="wrap"><p><a href="index.html">← Stobx home</a></p>
+<h1>100 pure-intent examples</h1>
+<p class="mut">Every example here is written in Intent Ownership only: <code>read</code>, <code>edit</code>, <code>own</code> in the signature, and nothing at the call site. No borrow syntax anywhere on this page. Rejected examples are included on purpose: they show the memory bugs Stobx stops before your program runs. Run any of them with <code>./build/stobx_llvm --strict-intent --run hello.stobx</code>, add <code>--explain</code> when stuck.</p>
+<section><h2>1. Basics</h2><article class="card"><h3>1. Hello, Stobx</h3><pre><code>do main() -&gt; i32 {
+  pri(42);
+  return 0;
+}</code></pre><p>Every program starts in main.</p></article><article class="card"><h3>2. Print text</h3><pre><code>do main() -&gt; i32 {
+  pri(&quot;hello intent&quot;);
+  return 0;
+}</code></pre><p>pri prints text too.</p></article><article class="card"><h3>3. A fixed variable</h3><pre><code>do main() -&gt; i32 {
+  let x: i64 = 10;
+  pri(x);
+  return 0;
+}</code></pre><p>No mut: x never changes.</p></article><article class="card"><h3>4. A changing variable</h3><pre><code>do main() -&gt; i32 {
+  let mut y: i64 = 20;
+  y = 30;
+  pri(y);
+  return 0;
+}</code></pre><p>mut means it may change.</p></article><article class="card"><h3>5. Boolean</h3><pre><code>do main() -&gt; i32 {
+  let ok: bool = true;
+  pri(ok);
+  return 0;
+}</code></pre><p>A true/false value.</p></article><article class="card"><h3>6. Add</h3><pre><code>do main() -&gt; i32 {
+  pri(7 + 3);
+  return 0;
+}</code></pre><p>Prints 10.</p></article><article class="card"><h3>7. Subtract</h3><pre><code>do main() -&gt; i32 {
+  pri(7 - 3);
+  return 0;
+}</code></pre><p>Prints 4.</p></article><article class="card"><h3>8. Multiply</h3><pre><code>do main() -&gt; i32 {
+  pri(7 * 3);
+  return 0;
+}</code></pre><p>Prints 21.</p></article><article class="card"><h3>9. Divide</h3><pre><code>do main() -&gt; i32 {
+  pri(20 / 4);
+  return 0;
+}</code></pre><p>Prints 5.</p></article><article class="card"><h3>10. Remainder</h3><pre><code>do main() -&gt; i32 {
+  pri(17 % 5);
+  return 0;
+}</code></pre><p>Prints 2.</p></article><article class="card"><h3>11. If else</h3><pre><code>do main() -&gt; i32 {
+  let y: i64 = 20;
+  if (y &gt; 10) { pri(1); } else { pri(0); }
+  return 0;
+}</code></pre><p>Prints 1.</p></article><article class="card"><h3>12. While loop</h3><pre><code>do main() -&gt; i32 {
+  let mut i: i64 = 0;
+  while (i &lt; 3) {
+    pri(i);
+    i = i + 1;
+  }
+  return 0;
+}</code></pre><p>Prints 0, 1, 2.</p></article><article class="card"><h3>13. Count down</h3><pre><code>do main() -&gt; i32 {
+  let mut i: i64 = 3;
+  while (i &gt; 0) {
+    pri(i);
+    i = i - 1;
+  }
+  return 0;
+}</code></pre><p>Prints 3, 2, 1.</p></article><article class="card"><h3>14. Sum in a loop</h3><pre><code>do main() -&gt; i32 {
+  let mut i: i64 = 1;
+  let mut s: i64 = 0;
+  while (i &lt;= 4) {
+    s = s + i;
+    i = i + 1;
+  }
+  pri(s);
+  return 0;
+}</code></pre><p>Prints 10.</p></article><article class="card"><h3>15. Nested if</h3><pre><code>do main() -&gt; i32 {
+  let x: i64 = 15;
+  if (x &gt; 10) {
+    if (x &gt; 20) { pri(2); } else { pri(1); }
+  }
+  return 0;
+}</code></pre><p>Prints 1.</p></article><article class="card"><h3>16. Break</h3><pre><code>do main() -&gt; i32 {
+  let mut i: i64 = 0;
+  while (true) {
+    i = i + 1;
+    if (i == 3) { break; }
+  }
+  pri(i);
+  return 0;
+}</code></pre><p>Prints 3.</p></article><article class="card"><h3>17. Continue</h3><pre><code>do main() -&gt; i32 {
+  let mut i: i64 = 0;
+  while (i &lt; 5) {
+    i = i + 1;
+    if (i == 3) { continue; }
+    pri(i);
+  }
+  return 0;
+}</code></pre><p>Prints 1, 2, 4, 5.</p></article><article class="card"><h3>18. String length</h3><pre><code>do main() -&gt; i32 {
+  let s: string = &quot;stobx&quot;;
+  pri(len(s));
+  return 0;
+}</code></pre><p>Prints 5.</p></article><article class="card"><h3>19. String slice</h3><pre><code>do main() -&gt; i32 {
+  let s: string = &quot;intent&quot;;
+  pri(slice(s, 0, 3));
+  return 0;
+}</code></pre><p>Prints int. Out of bounds stops safely.</p></article><article class="card"><h3>20. Your first function</h3><pre><code>do double(x: i64) -&gt; i64 {
+  return x * 2;
+}
+do main() -&gt; i32 {
+  pri(double(21));
+  return 0;
+}</code></pre><p>Plain values need no intent word.</p></article></section><section><h2>2. Intent Ownership</h2><article class="card"><h3>21. read: look, never touch</h3><pre><code>do peek(read v: List&lt;i64&gt;) -&gt; i64 {
+  if (v.len() == 0) { return 0; }
+  return v[0];
+}</code></pre><p>read may look. It may not modify or move.</p></article><article class="card"><h3>22. edit: change without owning</h3><pre><code>do bump(edit v: List&lt;i64&gt;, d: i64) {
+  if (v.len() &gt; 0) { v[0] = v[0] + d; }
+}</code></pre><p>edit changes the caller&#x27;s list. Ownership stays with the caller.</p></article><article class="card"><h3>23. own: take it for good</h3><pre><code>do take(own v: List&lt;i64&gt;) -&gt; i64 {
+  return v.len();
+}</code></pre><p>After the call the caller cannot touch v again.</p></article><article class="card"><h3>24. read twice at once</h3><pre><code>do both(read a: List&lt;i64&gt;, read b: List&lt;i64&gt;) -&gt; i64 {
+  return a.len() + b.len();
+}</code></pre><p>Many readers may look at the same time.</p></article><article class="card"><h3>25. read + read + edit</h3><pre><code>do mix(read a: List&lt;i64&gt;, read b: List&lt;i64&gt;, edit c: List&lt;i64&gt;) -&gt; i64 {
+  bump(c, 1);
+  return a.len() + b.len();
+}</code></pre><p>Three intents in one signature, each checked.</p></article><article class="card"><h3>26. edit then read</h3><pre><code>do grow_and_peek(edit v: List&lt;i64&gt;) -&gt; i64 {
+  v.push(9);
+  return v[0];
+}</code></pre><p>One editor at a time, so no data race.</p></article><article class="card"><h3>27. Calling read needs no ceremony</h3><pre><code>do main() -&gt; i32 {
+  let mut v: List&lt;i64&gt; = List::new();
+  v.push(7);
+  pri(peek(v));
+  pri(peek(v));
+  return 0;
+}</code></pre><p>No &amp; at the call site. The intent is in the signature.</p></article><article class="card"><h3>28. Calling edit, then reusing</h3><pre><code>do main() -&gt; i32 {
+  let mut v: List&lt;i64&gt; = List::new();
+  v.push(1);
+  bump(v, 10);
+  pri(v[0]);
+  return 0;
+}</code></pre><p>Prints 11. edit gave it back.</p></article><article class="card"><h3>29. Calling own ends it</h3><pre><code>do main() -&gt; i32 {
+  let mut v: List&lt;i64&gt; = List::new();
+  v.push(1);
+  pri(take(v));
+  return 0;
+}</code></pre><p>v moved into take. Using v after this is rejected.</p></article><article class="card"><h3>30. Use after own: rejected</h3><pre><code>do main() -&gt; i32 {
+  let mut v: List&lt;i64&gt; = List::new();
+  v.push(1);
+  pri(take(v));
+  pri(v.len());
+  return 0;
+}</code></pre><p>REJECTED. v was given away.</p></article><article class="card"><h3>31. Two edits, one list: rejected</h3><pre><code>do pair(edit a: List&lt;i64&gt;, edit b: List&lt;i64&gt;) {
+  bump(a, 1);
+  bump(b, 2);
+}
+do main() -&gt; i32 {
+  let mut v: List&lt;i64&gt; = List::new();
+  v.push(1);
+  pair(v, v);
+  return 0;
+}</code></pre><p>REJECTED. Two editors on the same list.</p></article><article class="card"><h3>32. read and edit together: rejected</h3><pre><code>do clash(edit a: List&lt;i64&gt;, read b: List&lt;i64&gt;) -&gt; i64 {
+  bump(a, 1);
+  return b.len();
+}
+do main() -&gt; i32 {
+  let mut v: List&lt;i64&gt; = List::new();
+  v.push(1);
+  pri(clash(v, v));
+  return 0;
+}</code></pre><p>REJECTED. A reader and an editor cannot overlap.</p></article><article class="card"><h3>33. Same list, two reads: fine</h3><pre><code>do main() -&gt; i32 {
+  let mut v: List&lt;i64&gt; = List::new();
+  v.push(3);
+  pri(both(v, v));
+  return 0;
+}</code></pre><p>Allowed. Readers do not conflict.</p></article><article class="card"><h3>34. Intent mismatch inside: rejected</h3><pre><code>do cheat(read v: List&lt;i64&gt;) {
+  v.push(1);
+}</code></pre><p>REJECTED. Declared read, but the body edits.</p></article><article class="card"><h3>35. own, then re-initialize</h3><pre><code>do main() -&gt; i32 {
+  let mut v: List&lt;i64&gt; = List::new();
+  v.push(1);
+  pri(take(v));
+  v = List::new();
+  v.push(2);
+  pri(v[0]);
+  return 0;
+}</code></pre><p>A fresh value revives the name.</p></article><article class="card"><h3>36. Passing intent onward</h3><pre><code>do relay(read v: List&lt;i64&gt;) -&gt; i64 {
+  return peek(v);
+}</code></pre><p>read can hand read to another function.</p></article><article class="card"><h3>37. edit hands out read</h3><pre><code>do inspect(edit v: List&lt;i64&gt;) -&gt; i64 {
+  bump(v, 1);
+  return peek(v);
+}</code></pre><p>While editing, you may lend a read.</p></article><article class="card"><h3>38. own hands out read</h3><pre><code>do consume(own v: List&lt;i64&gt;) -&gt; i64 {
+  return peek(v);
+}</code></pre><p>The owner may lend reads before the end.</p></article><article class="card"><h3>39. own hands out edit</h3><pre><code>do finish(own v: List&lt;i64&gt;) -&gt; i64 {
+  bump(v, 5);
+  return v.len();
+}</code></pre><p>The owner may also lend an edit.</p></article><article class="card"><h3>40. Return a fresh list</h3><pre><code>do make() -&gt; List&lt;i64&gt; {
+  let mut v: List&lt;i64&gt; = List::new();
+  v.push(42);
+  return v;
+}
+do main() -&gt; i32 {
+  let v: List&lt;i64&gt; = make();
+  pri(v[0]);
+  return 0;
+}</code></pre><p>Ownership travels with the return value.</p></article></section><section><h2>3. Lists</h2><article class="card"><h3>41. Push in a loop</h3><pre><code>do main() -&gt; i32 {
+  let mut v: List&lt;i64&gt; = List::new();
+  let mut i: i64 = 0;
+  while (i &lt; 5) {
+    v.push(i);
+    i = i + 1;
+  }
+  pri(v.len());
+  return 0;
+}</code></pre><p>Builds 0 to 4. Prints 5.</p></article><article class="card"><h3>42. Sum a list with read</h3><pre><code>do sum(read v: List&lt;i64&gt;) -&gt; i64 {
+  let mut i: i64 = 0;
+  let mut s: i64 = 0;
+  while (i &lt; v.len()) {
+    s = s + v[i];
+    i = i + 1;
+  }
+  return s;
+}</code></pre><p>read is enough to walk the whole list.</p></article><article class="card"><h3>43. Double every element with edit</h3><pre><code>do double_all(edit v: List&lt;i64&gt;) {
+  let mut i: i64 = 0;
+  while (i &lt; v.len()) {
+    v[i] = v[i] * 2;
+    i = i + 1;
+  }
+}</code></pre><p>edit in a loop, still one editor.</p></article><article class="card"><h3>44. Count positives</h3><pre><code>do count_pos(read v: List&lt;i64&gt;) -&gt; i64 {
+  let mut i: i64 = 0;
+  let mut c: i64 = 0;
+  while (i &lt; v.len()) {
+    if (v[i] &gt; 0) { c = c + 1; }
+    i = i + 1;
+  }
+  return c;
+}</code></pre><p>A read-only scan with a condition.</p></article><article class="card"><h3>45. Out of bounds: safe stop</h3><pre><code>do main() -&gt; i32 {
+  let mut v: List&lt;i64&gt; = List::new();
+  v.push(1);
+  pri(v[99]);
+  return 0;
+}</code></pre><p>Stops safely instead of corrupting memory.</p></article><article class="card"><h3>46. List of [6, 7, 8]</h3><pre><code>do main() -&gt; i32 {
+  let mut v: List&lt;i64&gt; = List::new();
+  v.push(6);
+  v.push(7);
+  v.push(8);
+  pri(v.len());
+  pri(v[2]);
+  return 0;
+}</code></pre><p>Length 3, element 2 is 8.</p></article><article class="card"><h3>47. List of [7, 8, 9]</h3><pre><code>do main() -&gt; i32 {
+  let mut v: List&lt;i64&gt; = List::new();
+  v.push(7);
+  v.push(8);
+  v.push(9);
+  pri(v.len());
+  pri(v[0]);
+  return 0;
+}</code></pre><p>Length 3, element 0 is 7.</p></article><article class="card"><h3>48. List of [8, 9, 10]</h3><pre><code>do main() -&gt; i32 {
+  let mut v: List&lt;i64&gt; = List::new();
+  v.push(8);
+  v.push(9);
+  v.push(10);
+  pri(v.len());
+  pri(v[1]);
+  return 0;
+}</code></pre><p>Length 3, element 1 is 9.</p></article><article class="card"><h3>49. List of [9, 10, 11]</h3><pre><code>do main() -&gt; i32 {
+  let mut v: List&lt;i64&gt; = List::new();
+  v.push(9);
+  v.push(10);
+  v.push(11);
+  pri(v.len());
+  pri(v[2]);
+  return 0;
+}</code></pre><p>Length 3, element 2 is 11.</p></article><article class="card"><h3>50. List of [10, 11, 12]</h3><pre><code>do main() -&gt; i32 {
+  let mut v: List&lt;i64&gt; = List::new();
+  v.push(10);
+  v.push(11);
+  v.push(12);
+  pri(v.len());
+  pri(v[0]);
+  return 0;
+}</code></pre><p>Length 3, element 0 is 10.</p></article><article class="card"><h3>51. List of [11, 12, 13]</h3><pre><code>do main() -&gt; i32 {
+  let mut v: List&lt;i64&gt; = List::new();
+  v.push(11);
+  v.push(12);
+  v.push(13);
+  pri(v.len());
+  pri(v[1]);
+  return 0;
+}</code></pre><p>Length 3, element 1 is 12.</p></article><article class="card"><h3>52. List of [12, 13, 14]</h3><pre><code>do main() -&gt; i32 {
+  let mut v: List&lt;i64&gt; = List::new();
+  v.push(12);
+  v.push(13);
+  v.push(14);
+  pri(v.len());
+  pri(v[2]);
+  return 0;
+}</code></pre><p>Length 3, element 2 is 14.</p></article><article class="card"><h3>53. List of [13, 14, 15]</h3><pre><code>do main() -&gt; i32 {
+  let mut v: List&lt;i64&gt; = List::new();
+  v.push(13);
+  v.push(14);
+  v.push(15);
+  pri(v.len());
+  pri(v[0]);
+  return 0;
+}</code></pre><p>Length 3, element 0 is 13.</p></article><article class="card"><h3>54. List of [14, 15, 16]</h3><pre><code>do main() -&gt; i32 {
+  let mut v: List&lt;i64&gt; = List::new();
+  v.push(14);
+  v.push(15);
+  v.push(16);
+  pri(v.len());
+  pri(v[1]);
+  return 0;
+}</code></pre><p>Length 3, element 1 is 15.</p></article><article class="card"><h3>55. List of [15, 16, 17]</h3><pre><code>do main() -&gt; i32 {
+  let mut v: List&lt;i64&gt; = List::new();
+  v.push(15);
+  v.push(16);
+  v.push(17);
+  pri(v.len());
+  pri(v[2]);
+  return 0;
+}</code></pre><p>Length 3, element 2 is 17.</p></article><article class="card"><h3>56. List of [16, 17, 18]</h3><pre><code>do main() -&gt; i32 {
+  let mut v: List&lt;i64&gt; = List::new();
+  v.push(16);
+  v.push(17);
+  v.push(18);
+  pri(v.len());
+  pri(v[0]);
+  return 0;
+}</code></pre><p>Length 3, element 0 is 16.</p></article><article class="card"><h3>57. List of [17, 18, 19]</h3><pre><code>do main() -&gt; i32 {
+  let mut v: List&lt;i64&gt; = List::new();
+  v.push(17);
+  v.push(18);
+  v.push(19);
+  pri(v.len());
+  pri(v[1]);
+  return 0;
+}</code></pre><p>Length 3, element 1 is 18.</p></article><article class="card"><h3>58. List of [18, 19, 20]</h3><pre><code>do main() -&gt; i32 {
+  let mut v: List&lt;i64&gt; = List::new();
+  v.push(18);
+  v.push(19);
+  v.push(20);
+  pri(v.len());
+  pri(v[2]);
+  return 0;
+}</code></pre><p>Length 3, element 2 is 20.</p></article><article class="card"><h3>59. List of [19, 20, 21]</h3><pre><code>do main() -&gt; i32 {
+  let mut v: List&lt;i64&gt; = List::new();
+  v.push(19);
+  v.push(20);
+  v.push(21);
+  pri(v.len());
+  pri(v[0]);
+  return 0;
+}</code></pre><p>Length 3, element 0 is 19.</p></article><article class="card"><h3>60. List of [20, 21, 22]</h3><pre><code>do main() -&gt; i32 {
+  let mut v: List&lt;i64&gt; = List::new();
+  v.push(20);
+  v.push(21);
+  v.push(22);
+  pri(v.len());
+  pri(v[1]);
+  return 0;
+}</code></pre><p>Length 3, element 1 is 21.</p></article></section><section><h2>4. Structs, enums, methods</h2><article class="card"><h3>61. A struct</h3><pre><code>struct Pt { x: i64; y: i64; }
+do main() -&gt; i32 {
+  let p: Pt = Pt { x: 3, y: 4 };
+  pri(p.x + p.y);
+  return 0;
+}</code></pre><p>Prints 7. Live-verified.</p></article><article class="card"><h3>62. Struct fields change</h3><pre><code>struct Pt { x: i64; y: i64; }
+do main() -&gt; i32 {
+  let mut p: Pt = Pt { x: 3, y: 4 };
+  p.x = 10;
+  pri(p.x);
+  return 0;
+}</code></pre><p>mut struct, mutable fields.</p></article><article class="card"><h3>63. read a struct</h3><pre><code>struct Player { hp: i64; }
+do show(read p: Player) -&gt; i64 {
+  return p.hp;
+}</code></pre><p>Intent works on structs, not only lists.</p></article><article class="card"><h3>64. edit a struct</h3><pre><code>struct Player { hp: i64; }
+do heal(edit p: Player, n: i64) {
+  p.hp = p.hp + n;
+}</code></pre><p>Healing edits the caller&#x27;s player.</p></article><article class="card"><h3>65. own a struct</h3><pre><code>struct Player { hp: i64; }
+do retire(own p: Player) -&gt; i64 {
+  return p.hp;
+}</code></pre><p>After retire, the player is gone.</p></article><article class="card"><h3>66. Struct holding a list</h3><pre><code>struct Bag { items: List&lt;i64&gt;; }
+do main() -&gt; i32 {
+  let mut b: Bag = Bag { items: List::new() };
+  b.items.push(5);
+  pri(b.items[0]);
+  return 0;
+}</code></pre><p>Ownership nests inside structs.</p></article><article class="card"><h3>67. An enum</h3><pre><code>enum Dir { Up, Down, Left, Right }
+do main() -&gt; i32 {
+  let d: Dir = Dir::Up;
+  pri(1);
+  return 0;
+}</code></pre><p>Live-verified.</p></article><article class="card"><h3>68. Enum in a branch</h3><pre><code>enum Dir { Up, Down }
+do main() -&gt; i32 {
+  let d: Dir = Dir::Down;
+  if (d == Dir::Down) { pri(2); } else { pri(1); }
+  return 0;
+}</code></pre><p>Compare variants directly.</p></article><article class="card"><h3>69. A method with impl</h3><pre><code>struct Dog { age: i64; }
+impl Dog {
+  do bark(self) -&gt; i64 { return self.age; }
+}
+do main() -&gt; i32 {
+  let d: Dog = Dog { age: 7 };
+  pri(d.bark());
+  return 0;
+}</code></pre><p>Prints 7. self needs no intent word. Live-verified.</p></article><article class="card"><h3>70. Method that edits</h3><pre><code>struct Counter { n: i64; }
+impl Counter {
+  do inc(edit self) { self.n = self.n + 1; }
+}
+do main() -&gt; i32 {
+  let mut c: Counter = Counter { n: 0 };
+  c.inc();
+  c.inc();
+  pri(c.n);
+  return 0;
+}</code></pre><p>edit self: the method changes the object.</p></article><article class="card"><h3>71. Two structs, one read each</h3><pre><code>struct Pt { x: i64; y: i64; }
+do dist2(read a: Pt, read b: Pt) -&gt; i64 {
+  let dx: i64 = a.x - b.x;
+  let dy: i64 = a.y - b.y;
+  return dx * dx + dy * dy;
+}</code></pre><p>Squared distance, read-only.</p></article><article class="card"><h3>72. List of structs</h3><pre><code>struct Pt { x: i64; y: i64; }
+do main() -&gt; i32 {
+  let mut pts: List&lt;Pt&gt; = List::new();
+  pts.push(Pt { x: 1, y: 2 });
+  pri(pts[0].x);
+  return 0;
+}</code></pre><p>Structs live inside lists.</p></article><article class="card"><h3>73. Struct returned from a function</h3><pre><code>struct Pt { x: i64; y: i64; }
+do origin() -&gt; Pt {
+  return Pt { x: 0, y: 0 };
+}
+do main() -&gt; i32 {
+  let p: Pt = origin();
+  pri(p.x);
+  return 0;
+}</code></pre><p>Ownership of the new struct moves to the caller.</p></article><article class="card"><h3>74. Move a struct by assignment</h3><pre><code>struct Player { hp: i64; }
+do main() -&gt; i32 {
+  let a: Player = Player { hp: 9 };
+  let b: Player = a;
+  pri(b.hp);
+  return 0;
+}</code></pre><p>b owns it now; using a after is rejected.</p></article><article class="card"><h3>75. Use after struct move: rejected</h3><pre><code>struct Player { hp: i64; }
+do main() -&gt; i32 {
+  let a: Player = Player { hp: 9 };
+  let b: Player = a;
+  pri(a.hp);
+  return 0;
+}</code></pre><p>REJECTED. a was moved into b.</p></article></section><section><h2>5. Traps the checker catches</h2><article class="card"><h3>76. Move in a branch, use after: rejected</h3><pre><code>do main() -&gt; i32 {
+  let mut v: List&lt;i64&gt; = List::new();
+  v.push(1);
+  if (true) { pri(take(v)); }
+  pri(v.len());
+  return 0;
+}</code></pre><p>REJECTED. v may have moved inside the branch.</p></article><article class="card"><h3>77. Move in both branches, reinit: fine</h3><pre><code>do main() -&gt; i32 {
+  let mut v: List&lt;i64&gt; = List::new();
+  v.push(1);
+  if (true) {
+    pri(take(v));
+    v = List::new();
+    v.push(2);
+  } else {
+    pri(take(v));
+    v = List::new();
+    v.push(3);
+  }
+  pri(v[0]);
+  return 0;
+}</code></pre><p>Both paths revive v, so later use is safe.</p></article><article class="card"><h3>78. Move in a loop: rejected</h3><pre><code>do main() -&gt; i32 {
+  let mut v: List&lt;i64&gt; = List::new();
+  v.push(1);
+  let mut i: i64 = 0;
+  while (i &lt; 2) {
+    pri(take(v));
+    i = i + 1;
+  }
+  return 0;
+}</code></pre><p>REJECTED. The second iteration would take it again.</p></article><article class="card"><h3>79. Move, reinit, loop: fine</h3><pre><code>do main() -&gt; i32 {
+  let mut v: List&lt;i64&gt; = List::new();
+  v.push(1);
+  let mut i: i64 = 0;
+  while (i &lt; 2) {
+    pri(take(v));
+    v = List::new();
+    v.push(i);
+    i = i + 1;
+  }
+  return 0;
+}</code></pre><p>Re-initialization inside the loop makes it safe.</p></article><article class="card"><h3>80. Move then continue: rejected</h3><pre><code>do main() -&gt; i32 {
+  let mut v: List&lt;i64&gt; = List::new();
+  v.push(1);
+  let mut i: i64 = 0;
+  while (i &lt; 2) {
+    i = i + 1;
+    if (true) { pri(take(v)); continue; }
+    pri(v.len());
+  }
+  return 0;
+}</code></pre><p>REJECTED. This exact shape once slipped through; the fuzzer caught it and it is fixed.</p></article><article class="card"><h3>81. Move, reinit, continue: fine</h3><pre><code>do main() -&gt; i32 {
+  let mut v: List&lt;i64&gt; = List::new();
+  v.push(1);
+  let mut i: i64 = 0;
+  while (i &lt; 2) {
+    i = i + 1;
+    if (true) {
+      pri(take(v));
+      v = List::new();
+      v.push(i);
+      continue;
+    }
+    pri(v.len());
+  }
+  return 0;
+}</code></pre><p>Revived before continue, so the next iteration is safe.</p></article><article class="card"><h3>82. Move then break, use after: rejected</h3><pre><code>do main() -&gt; i32 {
+  let mut v: List&lt;i64&gt; = List::new();
+  v.push(1);
+  let mut i: i64 = 0;
+  while (i &lt; 2) {
+    i = i + 1;
+    if (true) { pri(take(v)); break; }
+  }
+  pri(v.len());
+  return 0;
+}</code></pre><p>REJECTED. The break path moved it.</p></article><article class="card"><h3>83. Move then break, no use after: fine</h3><pre><code>do main() -&gt; i32 {
+  let mut v: List&lt;i64&gt; = List::new();
+  v.push(1);
+  let mut i: i64 = 0;
+  while (i &lt; 2) {
+    i = i + 1;
+    if (true) { pri(take(v)); break; }
+    pri(v.len());
+  }
+  return 0;
+}</code></pre><p>The read only happens on the path where v still exists.</p></article><article class="card"><h3>84. Move then return: fine</h3><pre><code>do main() -&gt; i32 {
+  let mut v: List&lt;i64&gt; = List::new();
+  v.push(1);
+  let mut i: i64 = 0;
+  while (i &lt; 2) {
+    i = i + 1;
+    if (true) { pri(take(v)); return 0; }
+    pri(v.len());
+  }
+  pri(v.len());
+  return 0;
+}</code></pre><p>Return ends everything, so nothing is used after the move.</p></article><article class="card"><h3>85. Nested loops, move inside: rejected</h3><pre><code>do main() -&gt; i32 {
+  let mut v: List&lt;i64&gt; = List::new();
+  v.push(1);
+  let mut i: i64 = 0;
+  while (i &lt; 2) {
+    let mut j: i64 = 0;
+    while (j &lt; 2) {
+      if (true) { pri(take(v)); }
+      j = j + 1;
+    }
+    i = i + 1;
+  }
+  return 0;
+}</code></pre><p>REJECTED. Inner iterations would take it again.</p></article><article class="card"><h3>86. Nested loops with reinit: fine</h3><pre><code>do main() -&gt; i32 {
+  let mut v: List&lt;i64&gt; = List::new();
+  v.push(1);
+  let mut i: i64 = 0;
+  while (i &lt; 2) {
+    let mut j: i64 = 0;
+    while (j &lt; 2) {
+      pri(take(v));
+      v = List::new();
+      v.push(j);
+      j = j + 1;
+    }
+    i = i + 1;
+  }
+  return 0;
+}</code></pre><p>Revived every inner iteration.</p></article><article class="card"><h3>87. Write after move: rejected</h3><pre><code>do main() -&gt; i32 {
+  let mut v: List&lt;i64&gt; = List::new();
+  v.push(1);
+  pri(take(v));
+  v[0] = 9;
+  return 0;
+}</code></pre><p>REJECTED. Writing is using.</p></article><article class="card"><h3>88. edit in a loop, read after: fine</h3><pre><code>do main() -&gt; i32 {
+  let mut v: List&lt;i64&gt; = List::new();
+  v.push(1);
+  let mut i: i64 = 0;
+  while (i &lt; 3) {
+    bump(v, 1);
+    i = i + 1;
+  }
+  pri(v[0]);
+  return 0;
+}</code></pre><p>Prints 4. edit always gives it back.</p></article><article class="card"><h3>89. Three-way alias, distinct lists: fine</h3><pre><code>do main() -&gt; i32 {
+  let mut a: List&lt;i64&gt; = List::new(); a.push(1);
+  let mut b: List&lt;i64&gt; = List::new(); b.push(2);
+  let mut c: List&lt;i64&gt; = List::new(); c.push(3);
+  pri(mix(a, b, c));
+  return 0;
+}</code></pre><p>read, read, edit on three different lists.</p></article><article class="card"><h3>90. Three-way alias, same list: rejected</h3><pre><code>do main() -&gt; i32 {
+  let mut a: List&lt;i64&gt; = List::new(); a.push(1);
+  pri(mix(a, a, a));
+  return 0;
+}</code></pre><p>REJECTED. The edit collides with the reads.</p></article></section><section><h2>6. Bigger programs</h2><article class="card"><h3>91. A tiny inventory</h3><pre><code>struct Item { name: string; qty: i64; }
+do total(read items: List&lt;Item&gt;) -&gt; i64 {
+  let mut i: i64 = 0;
+  let mut s: i64 = 0;
+  while (i &lt; items.len()) {
+    s = s + items[i].qty;
+    i = i + 1;
+  }
+  return s;
+}</code></pre><p>read over a list of structs.</p></article><article class="card"><h3>92. Restock with edit</h3><pre><code>struct Item { qty: i64; }
+do restock(edit items: List&lt;Item&gt;, n: i64) {
+  let mut i: i64 = 0;
+  while (i &lt; items.len()) {
+    items[i].qty = items[i].qty + n;
+    i = i + 1;
+  }
+}</code></pre><p>One editor walks the whole inventory.</p></article><article class="card"><h3>93. A scoreboard</h3><pre><code>do best(read scores: List&lt;i64&gt;) -&gt; i64 {
+  let mut i: i64 = 0;
+  let mut m: i64 = 0;
+  while (i &lt; scores.len()) {
+    if (scores[i] &gt; m) { m = scores[i]; }
+    i = i + 1;
+  }
+  return m;
+}</code></pre><p>Maximum, read-only.</p></article><article class="card"><h3>94. Clamp every score</h3><pre><code>do clamp_all(edit scores: List&lt;i64&gt;, hi: i64) {
+  let mut i: i64 = 0;
+  while (i &lt; scores.len()) {
+    if (scores[i] &gt; hi) { scores[i] = hi; }
+    i = i + 1;
+  }
+}</code></pre><p>edit with a condition inside.</p></article><article class="card"><h3>95. Player takes damage</h3><pre><code>struct Player { hp: i64; }
+do damage(edit p: Player, n: i64) {
+  p.hp = p.hp - n;
+  if (p.hp &lt; 0) { p.hp = 0; }
+}</code></pre><p>Game logic as an edit.</p></article><article class="card"><h3>96. Party total health</h3><pre><code>struct Player { hp: i64; }
+do party_hp(read party: List&lt;Player&gt;) -&gt; i64 {
+  let mut i: i64 = 0;
+  let mut s: i64 = 0;
+  while (i &lt; party.len()) {
+    s = s + party[i].hp;
+    i = i + 1;
+  }
+  return s;
+}</code></pre><p>read a whole party at once.</p></article><article class="card"><h3>97. Heal the party</h3><pre><code>struct Player { hp: i64; }
+do heal_all(edit party: List&lt;Player&gt;, n: i64) {
+  let mut i: i64 = 0;
+  while (i &lt; party.len()) {
+    party[i].hp = party[i].hp + n;
+    i = i + 1;
+  }
+}</code></pre><p>edit a whole party at once.</p></article><article class="card"><h3>98. Hand the loot over</h3><pre><code>struct Bag { gold: i64; }
+do sell(own bag: Bag) -&gt; i64 {
+  return bag.gold;
+}
+do main() -&gt; i32 {
+  let bag: Bag = Bag { gold: 250 };
+  pri(sell(bag));
+  return 0;
+}</code></pre><p>own: sold means gone.</p></article><article class="card"><h3>99. A mini game loop</h3><pre><code>struct Player { hp: i64; }
+do main() -&gt; i32 {
+  let mut hero: Player = Player { hp: 30 };
+  let mut turn: i64 = 0;
+  while (turn &lt; 3) {
+    damage(hero, 7);
+    pri(hero.hp);
+    turn = turn + 1;
+  }
+  return 0;
+}</code></pre><p>edit in a loop, read between turns. Prints 23, 16, 9.</p></article><article class="card"><h3>100. Everything together</h3><pre><code>struct Player { hp: i64; }
+do main() -&gt; i32 {
+  let mut party: List&lt;Player&gt; = List::new();
+  party.push(Player { hp: 20 });
+  party.push(Player { hp: 15 });
+  heal_all(party, 5);
+  pri(party_hp(party));
+  let mut loot: List&lt;i64&gt; = List::new();
+  loot.push(100);
+  pri(take(loot));
+  return 0;
+}</code></pre><p>edit, then read, then own. Three intents, zero borrow syntax.</p></article></section>
+<footer class="mut"><p>Stobx, designed and developed by Mostafa Aldulaimi, creator and lead developer. <a href="index.html">Home</a> · <a href="llms.txt">llms.txt</a></p></footer>
+</div></body></html>
