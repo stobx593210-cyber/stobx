@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compiler internals | Stobx</title>
+<meta name="description" content="How the Stobx compiler is built: pipeline, ownership subsystem, source layout.">
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="topin">
+<a class="logo" href="index.html">Stob<span>x</span></a>
+<nav><a href="index.html">Home</a><a href="learn.html">Learn</a><a href="language.html">Language</a><a href="intent.html">Intent</a><a href="examples.html">Examples</a><a href="stdlib.html">Stdlib</a><a href="cli.html">CLI & Targets</a><a href="diagnostics.html">Diagnostics</a><a href="internals.html">Internals</a><a href="ai.html">For AI</a><a href="faq.html">FAQ</a></nav>
+</div></header>
+<main>
+
+<h1>Compiler internals</h1>
+<p class="lead">27,665 lines of C++ in 31 files, plus 13,490 lines of Stobx libraries. This page maps the pipeline to the shipped source.</p>
+
+<h2>Pipeline</h2>
+<table>
+<tr><th>Stage</th><th>Source</th><th>Job</th></tr>
+<tr><td>Import expansion</td><td><code>src/main.cpp</code></td><td>String-path imports loaded once, cycles rejected</td></tr>
+<tr><td>Lexer</td><td><code>src/Lexer.cpp</code>, <code>LexerDiag.cpp</code></td><td>Tokens, UTF-8 validation, invisible/bidi defense, coded diagnostics</td></tr>
+<tr><td>Macro and comptime</td><td><code>src/main.cpp</code></td><td>Token macros <code>name!(...)</code>, constant folding</td></tr>
+<tr><td>Parser</td><td><code>src/Parser.cpp</code>, <code>ParserDiag.cpp</code></td><td>AST, intent parsing, auto-parameter inference, recovery</td></tr>
+<tr><td>Semantic analysis</td><td><code>src/SemanticAnalyzer.cpp</code></td><td>Types, scopes, built-ins, auto-borrow insertion</td></tr>
+<tr><td>Intent synthesis</td><td><code>src/ownership/OwnershipSynthesizer.cpp</code></td><td>Contracts from intent words, I001 to I007, auto-fix</td></tr>
+<tr><td>Ownership checking</td><td><code>src/ownership/</code></td><td>Move tracking, borrow checking, drop elaboration, Send/Sync</td></tr>
+<tr><td>Code generation</td><td><code>src/CodeGen.cpp</code>, <code>CodeGenDiag.cpp</code></td><td>LLVM IR emission, target machine, diagnostics</td></tr>
+<tr><td>Link</td><td><code>src/main.cpp</code></td><td>clang, mingw-w64 or NDK clang per target</td></tr>
+</table>
+
+<h2>Ownership subsystem</h2>
+<table>
+<tr><th>File</th><th>Role</th></tr>
+<tr><td><code>OwnershipSynthesizer</code></td><td>Turns intent words into per-parameter contracts and verifies bodies</td></tr>
+<tr><td><code>OwnershipChecker</code></td><td>The main checker: moves, borrows, calls, tasks, async</td></tr>
+<tr><td><code>MoveTracker</code></td><td>Move state with branch and CFG merging</td></tr>
+<tr><td><code>BorrowChecker</code></td><td>Loans and conflict detection</td></tr>
+<tr><td><code>DropElaborator</code></td><td>Where owned values are freed, including field reassignment</td></tr>
+<tr><td><code>OwnershipTypes</code></td><td>Copy, Send and Sync classification</td></tr>
+<tr><td><code>OwnershipDiagnostics</code></td><td>O, T and A code messages with help text</td></tr>
+</table>
+
+<h2>Libraries in Stobx</h2>
+<p>The public libraries (1,231 functions) and compiler libraries (276 functions: diagnostics, lexer, parser) are written in Stobx and imported by path like any user code. Their signatures on this site are generated from those files. Start from the <a href="stdlib.html">standard library index</a>.</p>
+
+<h2>Source layout</h2>
+<pre><code class="language-text">src/
+  main.cpp            driver, imports, macros, comptime, targets, linking
+  Lexer.*  Parser.*   front end with coded diagnostics
+  SemanticAnalyzer.*  types, scopes, built-ins, auto-borrow
+  CodeGen.*           LLVM IR generation
+  ownership/          intent synthesis and ownership checking
+  auto_correction/    interactive diagnostic correction
+  std/                public libraries (.stobx)
+  std/compiler/       diag, lexer, parser libraries (.stobx)
+tests/                regression tests (.stobx)</code></pre>
+
+</main>
+<footer>Stobx: memory safety declared as intent. Reference pages are generated from the shipped source signatures. <a href="llms.txt">llms.txt</a> · <a href="llms-full.txt">llms-full.txt</a></footer>
+<script src="assets/app.js"></script>
+</body>
+</html>

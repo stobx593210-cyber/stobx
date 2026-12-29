@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>For AI assistants | Stobx</title>
+<meta name="description" content="Machine-readable Stobx instructions for AI assistants: llms.txt and llms-full.txt.">
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="topin">
+<a class="logo" href="index.html">Stob<span>x</span></a>
+<nav><a href="index.html">Home</a><a href="learn.html">Learn</a><a href="language.html">Language</a><a href="intent.html">Intent</a><a href="examples.html">Examples</a><a href="stdlib.html">Stdlib</a><a href="cli.html">CLI & Targets</a><a href="diagnostics.html">Diagnostics</a><a href="internals.html">Internals</a><a href="ai.html">For AI</a><a href="faq.html">FAQ</a></nav>
+</div></header>
+<main>
+
+<h1>For AI assistants</h1>
+<p class="lead">Stobx ships machine-readable instructions so any AI assistant writes real, compilable Stobx instead of guessing a Rust-like dialect.</p>
+<div class="grid">
+<div class="card"><h3><a href="llms.txt">llms.txt</a></h3><p>The compact rulebook: syntax, intent rules, built-ins, CLI targets, and the mistakes to never make.</p></div>
+<div class="card"><h3><a href="llms-full.txt">llms-full.txt</a></h3><p>The full reference: every standard library signature, generated from the shipped source, plus the diagnostic index.</p></div>
+</div>
+<h2>The short version</h2>
+<ul>
+<li>Functions: <code>do name(params) -&gt; type { }</code>. Print: <code>pri(expr);</code>. Entry: <code>do main() -&gt; i32</code>.</li>
+<li>Never write <code>&amp;</code>, <code>&amp;mut</code>, lifetimes or <code>*</code> dereference. Use <code>read</code> / <code>edit</code> / <code>own</code> / <code>auto</code> on parameters.</li>
+<li>Call sites are plain: <code>fill(b, 5)</code>. The compiler auto-borrows.</li>
+<li><code>let</code> / <code>let mut</code>, parenthesized conditions, <code>and</code> / <code>or</code> / <code>not</code>, explicit casts with <code>as</code>.</li>
+<li><code>List::new()</code>, <code>push</code>, <code>pop</code>, <code>len()</code> returning <code>u64</code>, indexing <code>v[i]</code>.</li>
+<li>Enums are tagged unions; <code>match</code> is exhaustive and is an expression.</li>
+<li>Import libraries by path: <code>import "src/std/result.stobx";</code> and only call functions that exist in llms-full.txt.</li>
+<li>Unsafe and extern work belongs in <code>raw do</code> with <code>unsafe { }</code> inside. Public APIs stay safe.</li>
+<li>Build: <code>stobx build app.stobx --target windows -o app.exe</code>, <code>--target linux</code>, <code>--target android</code>.</li>
+</ul>
+<p>Humans: the same material, readable, is the <a href="learn.html">Learn</a> page and the <a href="language.html">language reference</a>.</p>
+
+</main>
+<footer>Stobx: memory safety declared as intent. Reference pages are generated from the shipped source signatures. <a href="llms.txt">llms.txt</a> · <a href="llms-full.txt">llms-full.txt</a></footer>
+<script src="assets/app.js"></script>
+</body>
+</html>

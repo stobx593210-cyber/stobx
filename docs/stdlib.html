@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Standard library | Stobx</title>
+<meta name="description" content="Stobx standard library reference: every signature generated from shipped source.">
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="topin">
+<a class="logo" href="index.html">Stob<span>x</span></a>
+<nav><a href="index.html">Home</a><a href="learn.html">Learn</a><a href="language.html">Language</a><a href="intent.html">Intent</a><a href="examples.html">Examples</a><a href="stdlib.html">Stdlib</a><a href="cli.html">CLI & Targets</a><a href="diagnostics.html">Diagnostics</a><a href="internals.html">Internals</a><a href="ai.html">For AI</a><a href="faq.html">FAQ</a></nav>
+</div></header>
+<main>
+
+<h1>Standard library</h1>
+<p class="lead">1,231 functions in 11 public libraries, plus 276 in the compiler libraries. Every signature on every page below is generated from the shipped source, so this reference cannot drift from the code.</p>
+<p>Import a library by path, exactly as the libraries import each other:</p>
+<pre><code class="language-stobx">import "src/std/result.stobx";
+import "src/std/string.stobx";
+import "src/std/list.stobx";</code></pre>
+<h2>Public libraries</h2>
+<div class="grid"><div class="card"><h3><a href="stdlib-file.html">std/file</a></h3><p>File system and streaming: buffered byte/text I/O, checksums, comparison, directories, single-pass file statistics.</p><p class="muted small">120 functions · 1,124 lines · 16 extern</p></div><div class="card"><h3><a href="stdlib-input.html">std/input</a></h3><p>Safe stdin: EOF-safe readers, strict parsing that rejects trailing junk, validators, retrying prompts.</p><p class="muted small">90 functions · 875 lines · 2 extern</p></div><div class="card"><h3><a href="stdlib-list.html">std/list</a></h3><p>Collections and algorithms for List&lt;i64&gt;, List&lt;i32&gt; and List&lt;f64&gt;: builders, queries, mutators, transforms, sorting, searching, set operations.</p><p class="muted small">116 functions · 1,065 lines · zero extern</p></div><div class="card"><h3><a href="stdlib-map.html">std/map</a></h3><p>Open-addressing hash map from string to i64: linear probing, tombstones, auto-rehash at 70% load, arena key compaction.</p><p class="muted small">40 functions · 633 lines · zero extern</p></div><div class="card"><h3><a href="stdlib-math.html">std/math</a></h3><p>Full math library with zero libm: constants, integer and float cores, trig, curves, geometry, complex numbers, matrices, statistics.</p><p class="muted small">155 functions · 665 lines · zero extern</p></div><div class="card"><h3><a href="stdlib-random.html">std/random</a></h3><p>PRNG, distributions, dice, weighted choice, shuffle, sampling, deterministic hash and procedural noise.</p><p class="muted small">55 functions · 366 lines · zero extern</p></div><div class="card"><h3><a href="stdlib-result.html">std/result</a></h3><p>Native tagged-union Result, Option, Ordering, Either and Validation, checked arithmetic and validators. Zero unsafe, zero extern.</p><p class="muted small">212 functions · 1,475 lines · zero extern</p></div><div class="card"><h3><a href="stdlib-string.html">std/string</a></h3><p>Production strings: UTF-8 validation and codepoint slicing, O(N) StringBuilder, search, replace, escape, strict parsing, hex and hashing.</p><p class="muted small">105 functions · 1,136 lines · zero extern</p></div><div class="card"><h3><a href="stdlib-sys.html">std/sys</a></h3><p>System toolkit: CLI argument parsing with suggestions, glob matching, atomic writes, processes, terminal detection, locks.</p><p class="muted small">63 functions · 601 lines · 17 extern</p></div><div class="card"><h3><a href="stdlib-time.html">std/time</a></h3><p>Clocks, checked durations, deadlines, stopwatch, FPS limiter, exact Gregorian calendar.</p><p class="muted small">124 functions · 760 lines · 3 extern</p></div><div class="card"><h3><a href="stdlib-vec.html">std/vec</a></h3><p>Game-engine vectors: Vec2/3/4 in i64 and f64, Rect, Circle, and batch list helpers.</p><p class="muted small">151 functions · 384 lines · zero extern</p></div></div>
+<h2>Compiler libraries</h2>
+<p>Diagnostics, lexer and parser tooling written in Stobx. Useful if you are building tools around the language, and a large real-world corpus of the language itself.</p>
+<div class="grid"><div class="card"><h3><a href="stdlib-compiler-diag.html">std/compiler/diag</a></h3><p>Diagnostics engine in Stobx: spans, source maps, fix-its, renderers, error-code knowledge base.</p><p class="muted small">141 functions · 2,377 lines · zero extern</p></div><div class="card"><h3><a href="stdlib-compiler-lexer.html">std/compiler/lexer</a></h3><p>Lexer in Stobx: token model, keyword and operator tables, UTF-8 validation, invisible-character defense, scanners.</p><p class="muted small">43 functions · 864 lines · zero extern</p></div><div class="card"><h3><a href="stdlib-compiler-parser.html">std/compiler/parser</a></h3><p>Parser in Stobx: arena tree, checkpoints and rollback, expectation and recovery, operator rules.</p><p class="muted small">92 functions · 1,165 lines · zero extern</p></div></div>
+<div class="note ok"><strong>Safety split.</strong> result, string, list, map, math, vec and random contain zero <code>unsafe</code>, zero <code>raw</code> and zero <code>extern</code>. file, input, sys and time fence their C calls behind <code>raw do</code> boundaries and expose safe APIs. See <a href="intent.html#raw">the raw boundary</a>.</div>
+
+</main>
+<footer>Stobx: memory safety declared as intent. Reference pages are generated from the shipped source signatures. <a href="llms.txt">llms.txt</a> · <a href="llms-full.txt">llms-full.txt</a></footer>
+<script src="assets/app.js"></script>
+</body>
+</html>

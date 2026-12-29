@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagnostics | Stobx</title>
+<meta name="description" content="Stobx diagnostic code index: intent, ownership, lexer, parser, code generation, macros.">
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="topin">
+<a class="logo" href="index.html">Stob<span>x</span></a>
+<nav><a href="index.html">Home</a><a href="learn.html">Learn</a><a href="language.html">Language</a><a href="intent.html">Intent</a><a href="examples.html">Examples</a><a href="stdlib.html">Stdlib</a><a href="cli.html">CLI & Targets</a><a href="diagnostics.html">Diagnostics</a><a href="internals.html">Internals</a><a href="ai.html">For AI</a><a href="faq.html">FAQ</a></nav>
+</div></header>
+<main>
+
+<h1>Diagnostics</h1>
+<p class="lead">Every error carries a stable code, a source span, a note and help text. This index is taken from the compiler diagnostic catalogs in the shipped source.</p>
+
+<h2>Intent: I001 to I010</h2>
+<table><tr><th>Code</th><th>Meaning</th></tr><tr><td><code>I001</code></td><td>Function marked read, but modifies or moves a parameter</td></tr><tr><td><code>I002</code></td><td>Function marked edit, but moves a parameter</td></tr><tr><td><code>I003</code></td><td>Function returns a reference to a local</td></tr><tr><td><code>I004</code></td><td>strict-intent mode forbids auto</td></tr><tr><td><code>I005</code></td><td>Function marked task, but uses unsafe or raw operations</td></tr><tr><td><code>I006</code></td><td>Function marked raw, but performs no unsafe or raw operations</td></tr><tr><td><code>I007</code></td><td>Unsafe or raw operations used, but function is not marked raw</td></tr><tr><td><code>I010</code></td><td>Legacy &amp;, &amp;mut, lifetime or * dereference syntax is disabled; use intent</td></tr></table>
+
+<h2>Ownership: moves and borrows</h2>
+<table><tr><th>Code</th><th>Meaning</th></tr><tr><td><code>O001</code></td><td>Use of moved value</td></tr><tr><td><code>O002</code></td><td>Use of partially moved value</td></tr><tr><td><code>O003</code></td><td>Use of possibly moved value (conditional move)</td></tr><tr><td><code>O004</code></td><td>Cannot free a value already moved or freed</td></tr><tr><td><code>O005</code></td><td>Use of possibly uninitialized variable</td></tr><tr><td><code>O006</code></td><td>Use of value moved in a previous loop iteration</td></tr><tr><td><code>O101</code></td><td>Borrow conflict with an existing borrow</td></tr><tr><td><code>O102</code></td><td>Cannot move out of a borrowed value</td></tr><tr><td><code>O103</code></td><td>Cannot free a borrowed value</td></tr><tr><td><code>O104</code></td><td>Cannot assign to a borrowed value</td></tr><tr><td><code>O105</code></td><td>Cannot return a reference to a local variable</td></tr><tr><td><code>O106</code></td><td>Cannot borrow a moved value</td></tr><tr><td><code>O107</code></td><td>Reference to a mutable static is denied</td></tr><tr><td><code>O108</code></td><td>Conflicting borrows of one value in the same call</td></tr><tr><td><code>O109</code></td><td>Extern call requires an unsafe block</td></tr><tr><td><code>O110</code></td><td>Missing lifetime specifier on return type (legacy mode)</td></tr><tr><td><code>O111</code></td><td>Borrowed value does not live long enough</td></tr><tr><td><code>O112</code></td><td>Lifetime mismatch on return (legacy mode)</td></tr><tr><td><code>O120</code></td><td>Value cannot be sent between threads safely</td></tr><tr><td><code>O121</code></td><td>Value cannot be shared between threads safely</td></tr></table>
+
+<h2>Traits and async</h2>
+<table><tr><th>Code</th><th>Meaning</th></tr><tr><td><code>T001</code></td><td>Not all trait items implemented</td></tr><tr><td><code>T002</code></td><td>Trait bound not satisfied</td></tr><tr><td><code>T003</code></td><td>Cannot find trait in this scope</td></tr><tr><td><code>A001</code></td><td>await is only allowed inside async do functions</td></tr><tr><td><code>A002</code></td><td>Borrow cannot be held across an await point</td></tr></table>
+
+<h2>Lexer: L001 to L008</h2>
+<table><tr><th>Code</th><th>Meaning</th></tr><tr><td><code>L001</code></td><td>Unexpected or invalid character</td></tr><tr><td><code>L002</code></td><td>Unterminated string or character literal, invalid escape</td></tr><tr><td><code>L003</code></td><td>Invalid numeric literal or underscore placement</td></tr><tr><td><code>L004</code></td><td>Unterminated block comment</td></tr><tr><td><code>L005</code></td><td>Invalid UTF-8 byte sequence</td></tr><tr><td><code>L006</code></td><td>Invisible or bidi control character (Trojan Source defense)</td></tr><tr><td><code>L007</code></td><td>Lexer diagnostic</td></tr><tr><td><code>L008</code></td><td>Lexer warning</td></tr></table>
+
+<h2>Parser: P001 to P010</h2>
+<table><tr><th>Code</th><th>Meaning</th></tr><tr><td><code>P001</code></td><td>Unexpected token</td></tr><tr><td><code>P002</code></td><td>Missing delimiter, parenthesis or semicolon</td></tr><tr><td><code>P003</code></td><td>Expected a type</td></tr><tr><td><code>P004</code></td><td>Unexpected syntax token</td></tr><tr><td><code>P005</code></td><td>Reserved keyword used as identifier</td></tr><tr><td><code>P006</code></td><td>Duplicate parameter or field</td></tr><tr><td><code>P007</code></td><td>Parser made no forward progress; synchronizing</td></tr><tr><td><code>P008</code></td><td>Duplicate or conflicting modifier</td></tr><tr><td><code>P098</code></td><td>Diagnostic limit reached</td></tr></table>
+
+<h2>Code generation and semantics: C000 to C017</h2>
+<table><tr><th>Code</th><th>Meaning</th></tr><tr><td><code>C000</code></td><td>Internal compiler or LLVM IR verification error</td></tr><tr><td><code>C001</code></td><td>Undefined or out-of-scope variable or identifier</td></tr><tr><td><code>C002</code></td><td>Assignment to an immutable or constant binding</td></tr><tr><td><code>C003</code></td><td>Undefined function or method name</td></tr><tr><td><code>C004</code></td><td>Function call argument count or type mismatch</td></tr><tr><td><code>C005</code></td><td>Type mismatch between expected and actual types</td></tr><tr><td><code>C006</code></td><td>Unknown or unresolved type name or alias</td></tr><tr><td><code>C007</code></td><td>Invalid struct or union field access</td></tr><tr><td><code>C008</code></td><td>break or continue outside a loop</td></tr><tr><td><code>C009</code></td><td>Function may reach end without returning a value</td></tr><tr><td><code>C010</code></td><td>Invalid pointer dereference or address-of operation</td></tr><tr><td><code>C011</code></td><td>Array indexing error or out-of-bounds constant index</td></tr><tr><td><code>C012</code></td><td>Unsupported or invalid operator for the operand types</td></tr><tr><td><code>C013</code></td><td>Duplicate declaration in the same scope</td></tr><tr><td><code>C014</code></td><td>Division or remainder by zero</td></tr><tr><td><code>C015</code></td><td>Match expression is not exhaustive</td></tr><tr><td><code>C016</code></td><td>Cyclic type alias definition</td></tr><tr><td><code>C017</code></td><td>Invalid signature for main</td></tr></table>
+
+<h2>Macros and warnings</h2>
+<table><tr><th>Code</th><th>Meaning</th></tr><tr><td><code>M001</code></td><td>Malformed macro declaration</td></tr><tr><td><code>M002</code></td><td>Macro recursion limit exceeded</td></tr><tr><td><code>M003</code></td><td>Macro called with wrong argument count</td></tr><tr><td><code>W002</code></td><td>Integer literal does not fit the target type</td></tr><tr><td><code>W004</code></td><td>Implicit narrowing conversion</td></tr><tr><td><code>W005</code></td><td>Mixed signed and unsigned comparison</td></tr><tr><td><code>W006</code></td><td>Address of a local stored into a pointer</td></tr><tr><td><code>W007</code></td><td>Pointer cast drops immutability or changes pointee type</td></tr><tr><td><code>W008</code></td><td>Implicit integer to enum conversion; use as</td></tr><tr><td><code>W009</code></td><td>Implicit float to integer conversion; use as</td></tr></table>
+<p>Run <code>stobx explain</code> to see synthesized contracts, and <code>stobx fix</code> to apply mechanical intent corrections.</p>
+
+</main>
+<footer>Stobx: memory safety declared as intent. Reference pages are generated from the shipped source signatures. <a href="llms.txt">llms.txt</a> · <a href="llms-full.txt">llms-full.txt</a></footer>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learn Stobx | Stobx</title>
+<meta name="description" content="Learn Stobx syntax from real shipped code: variables, intent, lists, structs, enums, match, imports.">
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="topin">
+<a class="logo" href="index.html">Stob<span>x</span></a>
+<nav><a href="index.html">Home</a><a href="learn.html">Learn</a><a href="language.html">Language</a><a href="intent.html">Intent</a><a href="examples.html">Examples</a><a href="stdlib.html">Stdlib</a><a href="cli.html">CLI & Targets</a><a href="diagnostics.html">Diagnostics</a><a href="internals.html">Internals</a><a href="ai.html">For AI</a><a href="faq.html">FAQ</a></nav>
+</div></header>
+<main>
+
+<h1>Learn Stobx</h1>
+<p class="lead">Everything on this page is real syntax, taken from the shipped standard library and tests. If you can read C or Rust, you can read Stobx in minutes.</p>
+<div class="toc"><strong>On this page</strong>
+<ul>
+<li><a href="#hello">Hello, pri</a></li><li><a href="#vars">Variables and types</a></li>
+<li><a href="#fn">Functions and intent</a></li><li><a href="#flow">Control flow</a></li>
+<li><a href="#list">Lists</a></li><li><a href="#struct">Structs</a></li>
+<li><a href="#enum">Enums and match</a></li><li><a href="#import">Imports and libraries</a></li>
+<li><a href="#build">Build and run</a></li>
+</ul></div>
+
+<h2 id="hello">Hello, pri</h2>
+<pre><code class="language-stobx">do main() -&gt; i32 {
+    pri("hello from stobx");
+    return 0;
+}</code></pre>
+<p><code>pri</code> is the built-in print statement. It takes one expression: a string, a number, a boolean. <code>main</code> returns <code>i32</code> as the process exit code.</p>
+
+<h2 id="vars">Variables and types</h2>
+<pre><code class="language-stobx">let x: i64 = 42;
+let mut total: i64 = 0;
+total = total + x;
+let pi: f64 = 3.141592653589793;
+let ok: bool = true;
+let name: string = "stobx";
+let n: i64 = (name.len() as i64);</code></pre>
+<ul>
+<li><code>let</code> is immutable, <code>let mut</code> can be reassigned and edited.</li>
+<li>Integers: <code>i8 i16 i32 i64 isize</code> and <code>u8 u16 u32 u64 usize</code>. Floats: <code>f32 f64</code>. Plus <code>bool</code>, <code>char</code>, <code>string</code>, <code>void</code>.</li>
+<li>Casts are explicit with <code>as</code>, as in <code>name.len() as i64</code> because <code>len()</code> returns <code>u64</code>.</li>
+<li>Comments are <code>// line</code> and <code>/* block */</code>. Numbers accept hex, binary and <code>_</code> separators.</li>
+</ul>
+
+<h2 id="fn">Functions and intent</h2>
+<pre><code class="language-stobx">do clamp_i64(auto v: i64, auto lo: i64, auto hi: i64) -&gt; i64 {
+    if (v &lt; lo) { return lo; }
+    if (v &gt; hi) { return hi; }
+    return v;
+}
+
+do list_sum(read v: List&lt;i64&gt;) -&gt; i64 { /* reads only */ }
+do fill(edit b: Box, n: i64) { /* may modify b */ }
+do consume(own v: List&lt;i64&gt;) -&gt; i64 { /* takes ownership */ }</code></pre>
+<p>Functions start with <code>do</code>. Each parameter can carry one intent word. No intent word means the value is passed by value.
+The full model, including function-level intent like <code>read do</code> and <code>task raw do</code>, is on the <a href="intent.html">Intent</a> page.</p>
+
+<h2 id="flow">Control flow</h2>
+<pre><code class="language-stobx">if (x &lt; 0) {
+    pri("negative");
+} else if (x == 0) {
+    pri("zero");
+} else {
+    pri("positive");
+}
+
+let mut i: i64 = 0;
+while (i &lt; 10 and not done) {
+    if (i == 5) { i = i + 1; continue; }
+    i = i + 1;
+}
+
+for (let mut j: i64 = 0; j &lt; 3; j = j + 1) {
+    pri(j);
+}
+
+loop {
+    break;
+}</code></pre>
+<p>Conditions are parenthesized. Logic is spelled out: <code>and</code>, <code>or</code>, <code>not</code>. The standard library mostly writes <code>while</code> loops;
+<code>for</code> and <code>loop</code> with <code>break</code> / <code>continue</code> are part of the grammar too.</p>
+
+<h2 id="list">Lists</h2>
+<pre><code class="language-stobx">let mut v: List&lt;i64&gt; = List::new();
+v.push(10);
+v.push(20);
+v.push(30);
+let first: i64 = v[0];
+let count: i64 = (v.len() as i64);
+let last: i64 = v.pop();</code></pre>
+<p><code>List&lt;T&gt;</code> is the built-in growable list: <code>List::new()</code>, <code>push</code>, <code>pop</code>, <code>len()</code>, indexing with <code>v[i]</code>.
+The <a href="stdlib-list.html">list library</a> adds sorting, searching, filtering, set operations and more, for <code>i64</code>, <code>i32</code> and <code>f64</code>.</p>
+
+<h2 id="struct">Structs</h2>
+<pre><code class="language-stobx">struct Vec2 { x: i64; y: i64; }
+struct Box { xs: List&lt;i64&gt;, tag: i64 }
+
+let mut b: Box = Box { xs: List::new(), tag: 1 };
+b.tag = 2;
+b.xs.push(99);</code></pre>
+<p>Fields are separated by commas or semicolons; both forms appear in the shipped libraries. Structs can hold lists and other structs, and owned fields are moved and freed correctly on reassignment.</p>
+
+<h2 id="enum">Enums and match</h2>
+<pre><code class="language-stobx">enum OptionI64 {
+    Some(i64),
+    None
+}
+
+do opt_i64_unwrap_or(o: OptionI64, fallback: i64) -&gt; i64 {
+    return match o {
+        OptionI64::Some(v) =&gt; v,
+        OptionI64::None =&gt; fallback
+    };
+}</code></pre>
+<p>Enums are tagged unions: variants may carry a payload. <code>match</code> is an expression, arms use <code>=&gt;</code>, <code>_</code> is the wildcard,
+and the compiler checks exhaustiveness. This is the real <code>OptionI64</code> from <code>src/std/result.stobx</code>.</p>
+
+<h2 id="import">Imports and libraries</h2>
+<pre><code class="language-stobx">import "src/std/result.stobx";
+import "src/std/string.stobx";
+import "src/std/list.stobx";
+
+do main() -&gt; i32 {
+    let o: OptionI64 = opt_i64_some(7);
+    pri(opt_i64_unwrap_or(o, 0));
+    return 0;
+}</code></pre>
+<p>Imports name a file path, exactly as the libraries import each other. Imported files are loaded once, cycles are rejected,
+and their declarations become available directly: no namespace prefix at the call site. Every library and every signature is listed under <a href="stdlib.html">Stdlib</a>.</p>
+
+<h2 id="build">Build and run</h2>
+<pre><code class="language-bash">stobx run app.stobx
+stobx check app.stobx
+stobx build app.stobx --target windows -o app.exe
+stobx build app.stobx --target linux   -o app
+stobx build app.stobx --target android -o app</code></pre>
+<p>Next: the <a href="language.html">language reference</a> for the complete grammar, or <a href="examples.html">real examples</a> lifted from the shipped code.</p>
+
+</main>
+<footer>Stobx: memory safety declared as intent. Reference pages are generated from the shipped source signatures. <a href="llms.txt">llms.txt</a> · <a href="llms-full.txt">llms-full.txt</a></footer>
+<script src="assets/app.js"></script>
+</body>
+</html>

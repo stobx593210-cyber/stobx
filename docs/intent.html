@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Intent Ownership | Stobx</title>
+<meta name="description" content="Stobx Intent Ownership: read, edit, own, auto, task and raw replace borrow syntax.">
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="topin">
+<a class="logo" href="index.html">Stob<span>x</span></a>
+<nav><a href="index.html">Home</a><a href="learn.html">Learn</a><a href="language.html">Language</a><a href="intent.html">Intent</a><a href="examples.html">Examples</a><a href="stdlib.html">Stdlib</a><a href="cli.html">CLI & Targets</a><a href="diagnostics.html">Diagnostics</a><a href="internals.html">Internals</a><a href="ai.html">For AI</a><a href="faq.html">FAQ</a></nav>
+</div></header>
+<main>
+
+<h1>Intent Ownership</h1>
+<p class="lead">Stobx replaces borrow syntax with intent words. You declare what a function does with a value; the compiler synthesizes the contract, verifies the body against it, and checks every call site. No <code>&amp;</code>, no <code>&amp;mut</code>, no lifetimes in your source.</p>
+
+<h2>The four parameter intents</h2>
+<table>
+<tr><th>Intent</th><th>Meaning</th><th>Caller writes</th><th>Compiler guarantees</th></tr>
+<tr><td><code>read x: T</code></td><td>Borrow to look, never modify or move</td><td><code>f(v)</code></td><td>Body cannot mutate or move <code>x</code> (I001 at function level)</td></tr>
+<tr><td><code>edit x: T</code></td><td>Borrow to modify in place</td><td><code>f(v)</code> where <code>v</code> is <code>mut</code></td><td>Body may mutate, may not move <code>x</code> away (I002)</td></tr>
+<tr><td><code>own x: T</code></td><td>Ownership transfers in</td><td><code>f(v)</code>, then <code>v</code> is moved</td><td>Use after move is an error (O001 and family)</td></tr>
+<tr><td><code>auto x: T</code></td><td>Compiler infers from the body</td><td><code>f(v)</code></td><td>Mutated becomes edit-like, read-only non-copy becomes read-like, copy types stay by value</td></tr>
+<tr><td><em>none</em></td><td>Plain by-value parameter</td><td><code>f(v)</code></td><td>Copy types copy; owned values move</td></tr>
+</table>
+<p>Real signatures from the libraries:</p>
+<pre><code class="language-stobx">do list_sum(read v: List&lt;i64&gt;) -&gt; i64
+do rng_reseed(edit r: Rng, auto seed: i64)
+do clamp_i64(auto v: i64, auto lo: i64, auto hi: i64) -&gt; i64
+do bag_render_text(read bag: DiagBag, read sm: SourceMap) -&gt; string</code></pre>
+<p>At the call site there is nothing to write. The compiler auto-borrows: passing <code>b</code> to an <code>edit</code> parameter borrows it mutably for the call, passing it to <code>read</code> borrows it shared, and conflicting borrows in one call are rejected (O108).</p>
+
+<h2>Function-level intent</h2>
+<p>Intent words can also go before <code>do</code>, where they constrain the whole function:</p>
+<table>
+<tr><th>Form</th><th>Contract</th><th>Violation</th></tr>
+<tr><td><code>read do f(...)</code></td><td>Modifies and moves nothing it was given</td><td>I001</td></tr>
+<tr><td><code>edit do f(...)</code></td><td>May modify, may not move parameters away</td><td>I002</td></tr>
+<tr><td><code>own do f(...)</code></td><td>Non-copy parameters are taken by ownership</td><td>move checking at call sites</td></tr>
+<tr><td><code>auto do f(...)</code></td><td>Contract synthesized from the body</td><td>I004 under <code>--strict-intent</code></td></tr>
+<tr><td><code>task do f(...)</code></td><td>Safe to run as a task: no unsafe or raw operations</td><td>I005</td></tr>
+<tr><td><code>raw do f(...)</code></td><td>The unsafe / extern boundary, declared in the signature</td><td>I006 / I007</td></tr>
+<tr><td><code>async do f(...)</code></td><td>May contain <code>await</code></td><td>A001 / A002</td></tr>
+</table>
+<p>Words combine: <code>task raw do</code> is how a task function that truly needs raw operations declares it, and it is then checked harder, because tasks must stay thread-safe. Returning a reference to a local is I003. Writing legacy <code>&amp;</code>, <code>&amp;mut</code>, <code>*</code> dereference or a lifetime is I010: the old syntax is disabled, with a message naming the intent replacement.</p>
+
+<h2 id="raw">The raw boundary</h2>
+<p><code>unsafe { }</code> is where a dangerous operation happens. <code>raw do</code> is the sign on the door of the function that contains it. The rule is symmetric:</p>
+<ul>
+<li>Unsafe or extern work without <code>raw</code> is error <strong>I007</strong>.</li>
+<li><code>raw</code> with no unsafe or extern work inside is error <strong>I006</strong>: remove the word.</li>
+</ul>
+<p>From <code>src/std/file.stobx</code>, verbatim:</p>
+<pre><code class="language-stobx">raw do file_str_len(s: string) -&gt; i64 {
+    let mut n: i64 = 0;
+    unsafe { n = strlen(s); }
+    return n;
+}</code></pre>
+<p>The public wrapper above it is a plain safe <code>do</code>. That pattern repeats across file, input, sys and time: C calls live behind <code>raw do</code> plus <code>unsafe</code>, and the API you call is safe. Libraries with no C dependency at all (result, string, list, map, math, vec, random) contain zero <code>unsafe</code>, zero <code>raw</code>, zero <code>extern</code>.</p>
+
+<h2>Moves, borrows, tasks</h2>
+<p>Under the intent surface sits a full ownership checker: move tracking with branch and loop merging, partial moves of struct fields, borrow conflict detection, dangling-return checks, and Send/Sync style checks for values crossing into tasks. The diagnostic families are <code>O001</code> to <code>O006</code> for moves, <code>O101</code> to <code>O112</code> for borrows, <code>O120</code>/<code>O121</code> for thread transfer, and <code>I001</code> to <code>I010</code> for intent itself. See the <a href="diagnostics.html">diagnostic index</a>.</p>
+<div class="note ok"><strong>Strict mode.</strong> <code>stobx check app.stobx --strict-intent</code> forbids <code>auto</code> and requires every contract to be written out. <code>stobx fix</code> applies the mechanical intent fixes (I001, I002, I005, I006) for you.</div>
+
+<h2>Why intent instead of symbols</h2>
+<p>A signature like <code>do fill(edit b: Box, n: i64)</code> reads as a sentence and reviews like one. The checker still enforces the same class of guarantees: no use after move, no overlapping exclusive borrows, no dangling references, no data races through tasks. The difference is where the information lives: in words the author chose, verified against the body, instead of punctuation the reader must decode.</p>
+
+</main>
+<footer>Stobx: memory safety declared as intent. Reference pages are generated from the shipped source signatures. <a href="llms.txt">llms.txt</a> · <a href="llms-full.txt">llms-full.txt</a></footer>
+<script src="assets/app.js"></script>
+</body>
+</html>

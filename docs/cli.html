@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CLI and targets | Stobx</title>
+<meta name="description" content="Stobx CLI: one command builds Windows, Linux and Android executables.">
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="topin">
+<a class="logo" href="index.html">Stob<span>x</span></a>
+<nav><a href="index.html">Home</a><a href="learn.html">Learn</a><a href="language.html">Language</a><a href="intent.html">Intent</a><a href="examples.html">Examples</a><a href="stdlib.html">Stdlib</a><a href="cli.html">CLI & Targets</a><a href="diagnostics.html">Diagnostics</a><a href="internals.html">Internals</a><a href="ai.html">For AI</a><a href="faq.html">FAQ</a></nav>
+</div></header>
+<main>
+
+<h1>CLI &amp; targets</h1>
+<p class="lead">One source file, one command per platform. Stobx lowers through LLVM IR and links a native executable.</p>
+
+<h2>Build for Windows, Linux, Android</h2>
+<pre><code class="language-bash">stobx build app.stobx --target windows -o app.exe
+stobx build app.stobx --target linux   -o app
+stobx build app.stobx --target android -o app</code></pre>
+<table>
+<tr><th>Target name</th><th>LLVM triple</th><th>Output</th><th>Link step</th></tr>
+<tr><td><code>windows</code> / <code>win</code></td><td><code>x86_64-pc-windows-gnu</code></td><td><code>.exe</code> appended if missing</td><td><code>llc</code> object + <code>x86_64-w64-mingw32-gcc</code></td></tr>
+<tr><td><code>linux</code></td><td><code>x86_64-unknown-linux-gnu</code></td><td>ELF executable</td><td><code>clang -pthread</code></td></tr>
+<tr><td><code>android</code> / <code>android-arm64</code></td><td><code>aarch64-linux-android24</code></td><td>Android executable</td><td>NDK clang via <code>ANDROID_NDK_HOME</code></td></tr>
+<tr><td><code>android-armv7</code></td><td><code>armv7a-linux-androideabi24</code></td><td>Android executable</td><td>NDK clang via <code>ANDROID_NDK_HOME</code></td></tr>
+<tr><td>any triple</td><td>passed through</td><td>as given with <code>-o</code></td><td><code>clang</code></td></tr>
+</table>
+<div class="note"><strong>Toolchain notes, exactly as the driver behaves.</strong>
+Windows linking needs <code>llc</code> and the mingw-w64 cross compiler on PATH.
+Android linking needs <code>ANDROID_NDK_HOME</code> set; without it the driver still emits the object file and tells you so.
+The intermediate <code>.ll</code> LLVM IR file is written next to your source, which makes inspecting code generation trivial.</div>
+
+<h2>Everyday commands</h2>
+<pre><code class="language-bash">stobx run app.stobx
+stobx check app.stobx
+stobx check app.stobx --strict-intent
+stobx explain app.stobx
+stobx fix app.stobx
+stobx targets</code></pre>
+<ul>
+<li><code>run</code>: build and execute (native target).</li>
+<li><code>check</code>: full front end plus ownership and intent checking, no linking.</li>
+<li><code>--strict-intent</code>: forbid <code>auto</code>; every contract written out (I004).</li>
+<li><code>explain</code>: print the synthesized ownership contracts.</li>
+<li><code>fix</code>: apply mechanical intent fixes (I001, I002, I005, I006).</li>
+<li><code>targets</code>: list named targets.</li>
+</ul>
+
+<h2>Compiler flags</h2>
+<p>The compiler binary itself accepts:</p>
+<pre><code class="language-bash">./stobx [--no-fix] [--run] [--target linux|windows|android|&lt;triple&gt;] [-o &lt;out&gt;] [--explain] [--strict-intent] [--fix] &lt;filename.stobx&gt;</code></pre>
+<table>
+<tr><th>Flag</th><th>Effect</th></tr>
+<tr><td><code>--target T</code></td><td>Named target or raw LLVM triple</td></tr>
+<tr><td><code>-o OUT</code> / <code>--output OUT</code></td><td>Output executable path</td></tr>
+<tr><td><code>--run</code></td><td>Run after building (not for cross targets)</td></tr>
+<tr><td><code>--explain</code></td><td>Explain synthesized ownership contracts</td></tr>
+<tr><td><code>--strict-intent</code></td><td>Reject <code>auto</code> intent</td></tr>
+<tr><td><code>--fix</code></td><td>Auto-fix intent declarations</td></tr>
+<tr><td><code>--no-fix</code></td><td>Skip the interactive correction prompt</td></tr>
+<tr><td><code>--link ARGS</code></td><td>Extra linker arguments, repeatable. Example: <code>--link -lraylib</code></td></tr>
+</table>
+<p>Linking a C library is therefore one flag: declare its functions with <code>extern do</code>, wrap calls in <code>raw do</code>, and pass <code>--link</code>. The random library even ships Raylib color helpers (<code>List</code> of RGBA as <code>i32</code>) for game work.</p>
+
+</main>
+<footer>Stobx: memory safety declared as intent. Reference pages are generated from the shipped source signatures. <a href="llms.txt">llms.txt</a> · <a href="llms-full.txt">llms-full.txt</a></footer>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Language reference | Stobx</title>
+<meta name="description" content="Complete Stobx syntax: keywords, types, declarations, operators, built-ins, macros, comptime, FFI.">
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="topin">
+<a class="logo" href="index.html">Stob<span>x</span></a>
+<nav><a href="index.html">Home</a><a href="learn.html">Learn</a><a href="language.html">Language</a><a href="intent.html">Intent</a><a href="examples.html">Examples</a><a href="stdlib.html">Stdlib</a><a href="cli.html">CLI & Targets</a><a href="diagnostics.html">Diagnostics</a><a href="internals.html">Internals</a><a href="ai.html">For AI</a><a href="faq.html">FAQ</a></nav>
+</div></header>
+<main>
+
+<h1>Language reference</h1>
+<p class="lead">The complete surface syntax, as implemented by the shipped lexer and parser. Keywords, types, operators, declarations and expressions.</p>
+<div class="toc"><strong>On this page</strong><ul>
+<li><a href="#keywords">Keywords</a></li><li><a href="#types">Types</a></li>
+<li><a href="#decl">Declarations</a></li><li><a href="#expr">Expressions and operators</a></li>
+<li><a href="#builtins">Built-ins</a></li><li><a href="#meta">Macros and comptime</a></li>
+<li><a href="#ffi">C interop</a></li></ul></div>
+
+<h2 id="keywords">Keywords</h2>
+<p>Intent: <code>read edit own auto task raw</code>. Declarations: <code>do fn let mut const static type struct union enum impl trait module import extern unsafe async await macro comptime</code>.
+Control: <code>if else match while for loop break continue return</code>. Logic and misc: <code>and or not as sizeof pri self</code>.
+Literals: <code>true false null</code>.</p>
+<div class="note">Intent words are contextual at parameter position: <code>read</code> before a parameter name is intent. The legacy borrow spellings <code>&amp;</code>, <code>&amp;mut</code>, lifetime annotations and <code>*</code> dereference are rejected with I010 in intent mode.</div>
+
+<h2 id="types">Types</h2>
+<table>
+<tr><th>Family</th><th>Types</th><th>Notes</th></tr>
+<tr><td>Signed integers</td><td><code>i8 i16 i32 i64 isize</code></td><td>Copy types</td></tr>
+<tr><td>Unsigned integers</td><td><code>u8 u16 u32 u64 usize</code></td><td><code>len()</code> returns <code>u64</code></td></tr>
+<tr><td>Floats</td><td><code>f32 f64</code></td><td></td></tr>
+<tr><td>Other primitives</td><td><code>bool char void string</code></td><td><code>string</code> is the built-in text type</td></tr>
+<tr><td>List</td><td><code>List&lt;T&gt;</code></td><td>Growable, owned, <code>List::new()</code></td></tr>
+<tr><td>Array</td><td><code>[T; N]</code>, <code>[T]</code></td><td>Fixed size in the type</td></tr>
+<tr><td>Struct / union / enum</td><td><code>Box</code>, <code>OptionI64</code></td><td>Declared with <code>struct</code> / <code>union</code> / <code>enum</code></td></tr>
+<tr><td>Generic</td><td><code>Pair&lt;i64, string&gt;</code></td><td>Parameters may carry trait bounds: <code>&lt;T: Show&gt;</code></td></tr>
+<tr><td>Function</td><td><code>do(i64) -&gt; i64</code></td><td>Function values and callbacks</td></tr>
+<tr><td>Alias</td><td><code>type Name = Target;</code></td><td>Aliases may be generic; cycles are C016</td></tr>
+</table>
+<p>Casts use <code>as</code>: <code>v.len() as i64</code>, <code>x as f64</code>. <code>sizeof</code> is an expression. String literals support escapes including <code>\xHH</code> and <code>\u{...}</code>; char literals use single quotes; numeric literals accept <code>0x</code>, <code>0b</code> and single <code>_</code> separators.</p>
+
+<h2 id="decl">Declarations</h2>
+<h3>Variables</h3>
+<pre><code class="language-stobx">let x: i64 = 42;
+let mut total: i64 = 0;
+const LIMIT: i64 = 100;
+static mut counter: i64 = 0;</code></pre>
+<h3>Functions</h3>
+<pre><code class="language-stobx">do add(auto a: i64, auto b: i64) -&gt; i64 { return a + b; }
+read do total(read v: List&lt;i64&gt;) -&gt; i64 { return list_sum(v); }
+task do worker(auto id: i64) { }
+async do fetch() -&gt; i64 { return await next_value(); }
+raw do c_len(s: string) -&gt; i64 { unsafe { return strlen(s); } }
+do identity&lt;T&gt;(auto x: T) -&gt; T { return x; }</code></pre>
+<p>A function with no <code>-&gt;</code> returns <code>void</code>. A declaration ending in <code>;</code> instead of a body is a forward declaration. <code>self</code> is the method receiver inside <code>impl</code> blocks.</p>
+<h3>Structs, unions, enums</h3>
+<pre><code class="language-stobx">struct HashMap {
+    states: List&lt;i64&gt;,
+    vals: List&lt;i64&gt;,
+    count: i64,
+    cap: i64
+}
+
+enum ResultI64 {
+    Ok(i64),
+    Err(i64)
+}
+
+enum Ordering { Less, Equal, Greater }</code></pre>
+<p>Enum variants carry at most one payload type. Values are built as <code>ResultI64::Ok(7)</code> or <code>Ordering::Less</code> and consumed with exhaustive <code>match</code>.</p>
+<h3>Traits and impl</h3>
+<pre><code class="language-stobx">trait Show {
+    do show(self) -&gt; string;
+}
+
+impl Show for Vec2 {
+    do show(self) -&gt; string { return "vec2"; }
+}
+
+impl Vec2 {
+    do zero() -&gt; Vec2 { return Vec2 { x: 0, y: 0 }; }
+}</code></pre>
+<p>Missing trait methods are T001, unsatisfied bounds T002, unknown traits T003.</p>
+<h3>Modules and imports</h3>
+<pre><code class="language-stobx">import "src/std/result.stobx";
+import std::string;
+module app::main;</code></pre>
+<p>The string-path form is what the libraries use: the file is loaded once, cycles are rejected, and declarations are available unqualified. The scoped form <code>import a::b;</code> resolves to <code>a/b.stobx</code>.</p>
+
+<h2 id="expr">Expressions and operators</h2>
+<table>
+<tr><th>Precedence</th><th>Operators</th></tr>
+<tr><td>Highest</td><td>call <code>f(x)</code>, index <code>v[i]</code>, field <code>s.x</code>, try <code>expr?</code></td></tr>
+<tr><td></td><td>unary <code>-x</code> <code>+x</code> <code>~x</code>, <code>not x</code>, <code>!x</code>, <code>await x</code></td></tr>
+<tr><td></td><td>cast <code>x as T</code></td></tr>
+<tr><td></td><td><code>* / %</code></td></tr>
+<tr><td></td><td><code>+ -</code></td></tr>
+<tr><td></td><td><code>&lt;&lt; &gt;&gt;</code></td></tr>
+<tr><td></td><td><code>&lt; &gt; &lt;= &gt;=</code></td></tr>
+<tr><td></td><td><code>== !=</code></td></tr>
+<tr><td></td><td><code>&amp;</code> bitwise, then <code>^</code>, then <code>|</code></td></tr>
+<tr><td></td><td><code>and</code>, then <code>or</code></td></tr>
+<tr><td>Lowest</td><td>assignment <code>= += -= *= /= %= &lt;&lt;= &gt;&gt;= &amp;= |= ^=</code></td></tr>
+</table>
+<ul>
+<li>Array literal: <code>[1, 2, 3]</code>. Struct literal: <code>Vec2 { x: 1, y: 2 }</code>.</li>
+<li><code>match</code> is an expression; arms are patterns: enum paths with bindings, literals, identifiers, <code>_</code> wildcard. Arm bodies are expressions or blocks.</li>
+<li><code>expr?</code> early-returns <code>null</code> on pointer or string operands.</li>
+<li>Assignment targets: variables, fields and indexes, including nested owned fields like <code>o.inner = inner;</code>.</li>
+</ul>
+
+<h2 id="builtins">Built-ins</h2>
+<table>
+<tr><th>Built-in</th><th>Meaning</th></tr>
+<tr><td><code>pri(expr);</code></td><td>Print statement</td></tr>
+<tr><td><code>List::new()</code></td><td>Empty list; element type from context</td></tr>
+<tr><td><code>v.push(x)</code> <code>v.pop()</code> <code>v.len()</code> <code>v[i]</code></td><td>List operations; <code>len()</code> is <code>u64</code></td></tr>
+<tr><td><code>len(x)</code></td><td>Length of a string or list, <code>u64</code></td></tr>
+<tr><td><code>slice(s, start, end)</code></td><td>String slice</td></tr>
+<tr><td><code>str_len(s)</code> <code>str_byte_at(s, i)</code> <code>str_from_bytes(v)</code> <code>str_is_null(s)</code></td><td>Core string gates the string library is built on</td></tr>
+<tr><td><code>task_spawn(f, arg)</code> <code>task_join(id)</code> <code>task_sleep_ms(n)</code> <code>task_tid()</code></td><td>Task runtime; arguments are Send-checked</td></tr>
+<tr><td><code>mono_ns()</code> <code>last_errno()</code></td><td>Monotonic clock, last C errno</td></tr>
+</table>
+
+<h2 id="meta">Macros and comptime</h2>
+<pre><code class="language-stobx">macro twice(x) { (x) + (x) }
+
+do main() -&gt; i32 {
+    let a: i64 = twice!(21);
+    let b: i64 = comptime(6 * 7);
+    pri(a + b);
+    return 0;
+}</code></pre>
+<p>Macros are token-level: <code>macro name(params) { body }</code>, invoked as <code>name!(args)</code>, with a recursion limit (M002) and arity checking (M003). <code>comptime(expr)</code> folds a constant integer or boolean expression before parsing.</p>
+
+<h2 id="ffi">C interop</h2>
+<pre><code class="language-stobx">extern do fopen(path: string, mode: string) -&gt; i64;
+extern do fclose(fp: i64) -&gt; i32;
+extern do strlen(s: string) -&gt; i64;</code></pre>
+<p><code>extern do</code> declares a C function. Calls belong inside <code>unsafe { }</code> in a <code>raw do</code> function; the libraries wrap them in safe public APIs. Extra link arguments pass through the CLI with <code>--link</code>. See <a href="cli.html">CLI &amp; Targets</a>.</p>
+
+</main>
+<footer>Stobx: memory safety declared as intent. Reference pages are generated from the shipped source signatures. <a href="llms.txt">llms.txt</a> · <a href="llms-full.txt">llms-full.txt</a></footer>
+<script src="assets/app.js"></script>
+</body>
+</html>

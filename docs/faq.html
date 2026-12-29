@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FAQ | Stobx</title>
+<meta name="description" content="Stobx frequently asked questions.">
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="topin">
+<a class="logo" href="index.html">Stob<span>x</span></a>
+<nav><a href="index.html">Home</a><a href="learn.html">Learn</a><a href="language.html">Language</a><a href="intent.html">Intent</a><a href="examples.html">Examples</a><a href="stdlib.html">Stdlib</a><a href="cli.html">CLI & Targets</a><a href="diagnostics.html">Diagnostics</a><a href="internals.html">Internals</a><a href="ai.html">For AI</a><a href="faq.html">FAQ</a></nav>
+</div></header>
+<main>
+
+<h1>FAQ</h1>
+<h2>Is Stobx garbage collected?</h2>
+<p>No. Owned values are freed deterministically by drop elaboration, and the ownership checker proves uses are valid before code generation. There is no runtime collector.</p>
+<h2>Do I write lifetimes or borrow symbols?</h2>
+<p>No. Intent words replace them, and the legacy spellings are rejected with I010 and a message naming the replacement. See <a href="intent.html">Intent Ownership</a>.</p>
+<h2>What does auto actually do?</h2>
+<p>For a parameter, the compiler inspects the body: mutated means edit-like, read-only non-copy means read-like, copy types stay by value. For a function, the whole contract is synthesized. <code>--strict-intent</code> turns auto off.</p>
+<h2>Which platforms can I build for?</h2>
+<p>Windows, Linux and Android with named targets, armv7 Android included, or any LLVM triple passed directly. One command each: see <a href="cli.html">CLI &amp; Targets</a>.</p>
+<h2>Can I call C libraries?</h2>
+<p>Yes. Declare functions with <code>extern do</code>, call them inside <code>unsafe</code> in a <code>raw do</code> wrapper, and pass <code>--link</code> arguments. The file, sys, input and time libraries are built exactly this way.</p>
+<h2>Is there a Result and Option?</h2>
+<p>Yes, as native tagged-union enums with payloads in <code>std/result</code>, with full APIs and checked arithmetic. Library code returns <code>ResultI64</code> and friends instead of magic sentinel values.</p>
+<h2>How do errors look?</h2>
+<p>Coded, spanned, with notes and help: I001 for intent, O001 for use after move, C015 for non-exhaustive match, and so on. Full index under <a href="diagnostics.html">Diagnostics</a>.</p>
+<h2>Can an AI write Stobx for me?</h2>
+<p>That is a design goal. Point it at <a href="llms.txt">llms.txt</a> for the rules and <a href="llms-full.txt">llms-full.txt</a> for every library signature. See <a href="ai.html">For AI</a>.</p>
+<h2>What should I read first?</h2>
+<p><a href="learn.html">Learn</a> for syntax, <a href="intent.html">Intent</a> for the ownership model, <a href="examples.html">Examples</a> for verbatim shipped code.</p>
+
+</main>
+<footer>Stobx: memory safety declared as intent. Reference pages are generated from the shipped source signatures. <a href="llms.txt">llms.txt</a> · <a href="llms-full.txt">llms-full.txt</a></footer>
+<script src="assets/app.js"></script>
+</body>
+</html>
