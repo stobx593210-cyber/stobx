@@ -1,3 +1,0 @@
-User-agent: *
-Allow: /
-Sitemap: https://stobx593210-cyber.github.io/stobx/sitemap.xml
