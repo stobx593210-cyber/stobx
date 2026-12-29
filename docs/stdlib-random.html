@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>std/random | Stobx</title>
+<meta name="description" content="PRNG, distributions, dice, weighted choice, shuffle, sampling, deterministic hash and procedural noise.">
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="topin">
+<a class="logo" href="index.html">Stob<span>x</span></a>
+<nav><a href="index.html">Home</a><a href="learn.html">Learn</a><a href="language.html">Language</a><a href="intent.html">Intent</a><a href="examples.html">Examples</a><a href="stdlib.html">Stdlib</a><a href="cli.html">CLI & Targets</a><a href="diagnostics.html">Diagnostics</a><a href="internals.html">Internals</a><a href="ai.html">For AI</a><a href="faq.html">FAQ</a></nav>
+</div></header>
+<main>
+<h1>std/random</h1>
+<p class="lead">PRNG, distributions, dice, weighted choice, shuffle, sampling, deterministic hash and procedural noise.</p>
+<pre><code class="language-stobx">import "src/std/random.stobx";</code></pre>
+<p class="muted">366 lines · 55 functions</p>
+<h2>Types</h2><ul>
+<li><code>struct Rng</code> <span class="muted small">line 13</span></li>
+</ul>
+<input class="search" id="sigsearch" type="search" placeholder="Filter signatures...">
+<h2>Core State &amp; Seeding</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do rng_new(auto seed: i64) -&gt; Rng</td><td>19</td></tr>
+<tr><td class="sig">do rng_reseed(edit r: Rng, auto seed: i64)</td><td>26</td></tr>
+<tr><td class="sig">do rng_peek_state(read r: Rng) -&gt; i64</td><td>34</td></tr>
+<tr><td class="sig">do rng_call_count(read r: Rng) -&gt; i64</td><td>35</td></tr>
+<tr><td class="sig">do rng_next(edit r: Rng) -&gt; i64</td><td>37</td></tr>
+<tr><td class="sig">do rng_skip(edit r: Rng, auto steps: i64)</td><td>50</td></tr>
+<tr><td class="sig">do rng_fork(edit r: Rng) -&gt; Rng</td><td>58</td></tr>
+</tbody></table>
+<h2>Integer Generators</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do rng_range(edit r: Rng, auto lo: i64, auto hi: i64) -&gt; i64</td><td>64</td></tr>
+<tr><td class="sig">do rng_range_excl(edit r: Rng, auto lo: i64, auto hi_excl: i64) -&gt; i64</td><td>70</td></tr>
+<tr><td class="sig">do rng_i32_range(edit r: Rng, auto lo: i32, auto hi: i32) -&gt; i32</td><td>75</td></tr>
+<tr><td class="sig">do rng_index(edit r: Rng, auto length: i64) -&gt; i64</td><td>79</td></tr>
+<tr><td class="sig">do rng_sign(edit r: Rng) -&gt; i64</td><td>84</td></tr>
+<tr><td class="sig">do rng_percent(edit r: Rng) -&gt; i64</td><td>89</td></tr>
+<tr><td class="sig">do rng_even_in(edit r: Rng, auto lo: i64, auto hi: i64) -&gt; i64</td><td>93</td></tr>
+<tr><td class="sig">do rng_odd_in(edit r: Rng, auto lo: i64, auto hi: i64) -&gt; i64</td><td>101</td></tr>
+</tbody></table>
+<h2>Probability &amp; Chance</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do rng_bool(edit r: Rng) -&gt; bool</td><td>110</td></tr>
+<tr><td class="sig">do rng_chance(edit r: Rng, auto pct: i64) -&gt; bool</td><td>114</td></tr>
+<tr><td class="sig">do rng_chance_ratio(edit r: Rng, auto num: i64, auto den: i64) -&gt; bool</td><td>120</td></tr>
+<tr><td class="sig">do rng_coin_flips(edit r: Rng, auto n: i64) -&gt; i64</td><td>126</td></tr>
+</tbody></table>
+<h2>Tabletop &amp; RPG Dice</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do rng_d4(edit r: Rng) -&gt; i64</td><td>137</td></tr>
+<tr><td class="sig">do rng_d6(edit r: Rng) -&gt; i64</td><td>138</td></tr>
+<tr><td class="sig">do rng_d8(edit r: Rng) -&gt; i64</td><td>139</td></tr>
+<tr><td class="sig">do rng_d10(edit r: Rng) -&gt; i64</td><td>140</td></tr>
+<tr><td class="sig">do rng_d12(edit r: Rng) -&gt; i64</td><td>141</td></tr>
+<tr><td class="sig">do rng_d20(edit r: Rng) -&gt; i64</td><td>142</td></tr>
+<tr><td class="sig">do rng_d100(edit r: Rng) -&gt; i64</td><td>143</td></tr>
+<tr><td class="sig">do rng_dice(edit r: Rng, auto count: i64, auto sides: i64) -&gt; i64</td><td>145</td></tr>
+<tr><td class="sig">do rng_dice_drop_lowest(edit r: Rng, auto count: i64, auto sides: i64) -&gt; i64</td><td>155</td></tr>
+<tr><td class="sig">do rng_dice_advantage(edit r: Rng, auto sides: i64) -&gt; i64</td><td>170</td></tr>
+<tr><td class="sig">do rng_dice_disadvantage(edit r: Rng, auto sides: i64) -&gt; i64</td><td>177</td></tr>
+</tbody></table>
+<h2>Floating-Point Distributions</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do rng_f64(edit r: Rng) -&gt; f64</td><td>185</td></tr>
+<tr><td class="sig">do rng_f64_signed(edit r: Rng) -&gt; f64</td><td>189</td></tr>
+<tr><td class="sig">do rng_f64_range(edit r: Rng, auto lo: f64, auto hi: f64) -&gt; f64</td><td>193</td></tr>
+<tr><td class="sig">do rng_chance_f64(edit r: Rng, auto p: f64) -&gt; bool</td><td>197</td></tr>
+<tr><td class="sig">do rng_angle_deg(edit r: Rng) -&gt; f64</td><td>203</td></tr>
+<tr><td class="sig">do rng_angle_rad(edit r: Rng) -&gt; f64</td><td>207</td></tr>
+<tr><td class="sig">do rng_tri_f64(edit r: Rng, auto lo: f64, auto hi: f64) -&gt; f64</td><td>211</td></tr>
+<tr><td class="sig">do rng_normal_approx(edit r: Rng) -&gt; f64</td><td>217</td></tr>
+</tbody></table>
+<h2>Safe Color Helpers (Raylib i32 RGBA)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do rng_rgba_safe(edit r: Rng, auto lo: i32, auto hi: i32, auto alpha: i32) -&gt; i32</td><td>228</td></tr>
+<tr><td class="sig">do rng_rgb_bright(edit r: Rng) -&gt; i32</td><td>235</td></tr>
+<tr><td class="sig">do rng_color_gray(edit r: Rng, auto lo: i32, auto hi: i32) -&gt; i32</td><td>239</td></tr>
+</tbody></table>
+<h2>Weighted Choice &amp; Loot Tiers</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do rng_weighted_index(edit r: Rng, read weights: List&lt;i64&gt;) -&gt; i64</td><td>245</td></tr>
+<tr><td class="sig">do rng_loot_tier(edit r: Rng) -&gt; i64</td><td>268</td></tr>
+</tbody></table>
+<h2>List Pick, Shuffle &amp; Sampling</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do rng_pick_i64(edit r: Rng, read v: List&lt;i64&gt;) -&gt; i64</td><td>278</td></tr>
+<tr><td class="sig">do rng_pick_i32(edit r: Rng, read v: List&lt;i32&gt;) -&gt; i32</td><td>282</td></tr>
+<tr><td class="sig">do rng_shuffle_i64(edit r: Rng, edit v: List&lt;i64&gt;)</td><td>286</td></tr>
+<tr><td class="sig">do rng_shuffle_i32(edit r: Rng, edit v: List&lt;i32&gt;)</td><td>299</td></tr>
+<tr><td class="sig">do rng_fill_range_i64(edit r: Rng, edit v: List&lt;i64&gt;, auto count: i64, auto lo: i64, auto hi: i64)</td><td>312</td></tr>
+<tr><td class="sig">do rng_fill_range_i32(edit r: Rng, edit v: List&lt;i32&gt;, auto count: i64, auto lo: i32, auto hi: i32)</td><td>320</td></tr>
+<tr><td class="sig">do rng_sample_unique(edit r: Rng, auto n: i64, auto k: i64) -&gt; List&lt;i64&gt;</td><td>328</td></tr>
+</tbody></table>
+<h2>Deterministic Hash &amp; Procedural Noise</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do rng_hash_i64(auto x: i64, auto seed: i64) -&gt; i64</td><td>342</td></tr>
+<tr><td class="sig">do rng_hash_2d(auto x: i64, auto y: i64, auto seed: i64) -&gt; i64</td><td>350</td></tr>
+<tr><td class="sig">do rng_hash_3d(auto x: i64, auto y: i64, auto z: i64, auto seed: i64) -&gt; i64</td><td>354</td></tr>
+<tr><td class="sig">do rng_noise_01(auto x: i64, auto y: i64, auto seed: i64) -&gt; f64</td><td>358</td></tr>
+<tr><td class="sig">do rng_chance_at_2d(auto x: i64, auto y: i64, auto seed: i64, auto pct: i64) -&gt; bool</td><td>362</td></tr>
+</tbody></table>
+<p><a href="stdlib.html">All libraries</a></p>
+</main>
+<footer>Stobx: memory safety declared as intent. Reference pages are generated from the shipped source signatures. <a href="llms.txt">llms.txt</a> · <a href="llms-full.txt">llms-full.txt</a></footer>
+<script src="assets/app.js"></script>
+</body>
+</html>

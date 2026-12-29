@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>std/result | Stobx</title>
+<meta name="description" content="Native tagged-union Result, Option, Ordering, Either and Validation, checked arithmetic and validators. Zero unsafe, zero extern.">
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="topin">
+<a class="logo" href="index.html">Stob<span>x</span></a>
+<nav><a href="index.html">Home</a><a href="learn.html">Learn</a><a href="language.html">Language</a><a href="intent.html">Intent</a><a href="examples.html">Examples</a><a href="stdlib.html">Stdlib</a><a href="cli.html">CLI & Targets</a><a href="diagnostics.html">Diagnostics</a><a href="internals.html">Internals</a><a href="ai.html">For AI</a><a href="faq.html">FAQ</a></nav>
+</div></header>
+<main>
+<h1>std/result</h1>
+<p class="lead">Native tagged-union Result, Option, Ordering, Either and Validation, checked arithmetic and validators. Zero unsafe, zero extern.</p>
+<pre><code class="language-stobx">import "src/std/result.stobx";</code></pre>
+<p class="muted">1,475 lines · 212 functions</p>
+<h2>Types</h2><ul>
+<li><code>enum ResultI64</code> <span class="muted small">line 91</span></li>
+<li><code>enum ResultI32</code> <span class="muted small">line 96</span></li>
+<li><code>enum ResultF64</code> <span class="muted small">line 101</span></li>
+<li><code>enum ResultBool</code> <span class="muted small">line 106</span></li>
+<li><code>enum ResultStr</code> <span class="muted small">line 111</span></li>
+<li><code>enum OptionI64</code> <span class="muted small">line 116</span></li>
+<li><code>enum OptionI32</code> <span class="muted small">line 121</span></li>
+<li><code>enum OptionF64</code> <span class="muted small">line 126</span></li>
+<li><code>enum OptionBool</code> <span class="muted small">line 131</span></li>
+<li><code>enum OptionStr</code> <span class="muted small">line 136</span></li>
+<li><code>enum Ordering</code> <span class="muted small">line 141</span></li>
+<li><code>enum EitherI64</code> <span class="muted small">line 147</span></li>
+<li><code>enum ValidationI64</code> <span class="muted small">line 152</span></li>
+<li><code>enum TriState</code> <span class="muted small">line 157</span></li>
+<li><code>enum BoundI64</code> <span class="muted small">line 163</span></li>
+</ul>
+<input class="search" id="sigsearch" type="search" placeholder="Filter signatures...">
+<h2>Error Code Constants &amp; Classification</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do err_none() -&gt; i64</td><td>11</td></tr>
+<tr><td class="sig">do err_div_zero() -&gt; i64</td><td>12</td></tr>
+<tr><td class="sig">do err_overflow() -&gt; i64</td><td>13</td></tr>
+<tr><td class="sig">do err_underflow() -&gt; i64</td><td>14</td></tr>
+<tr><td class="sig">do err_out_of_bounds() -&gt; i64</td><td>15</td></tr>
+<tr><td class="sig">do err_not_found() -&gt; i64</td><td>16</td></tr>
+<tr><td class="sig">do err_empty() -&gt; i64</td><td>17</td></tr>
+<tr><td class="sig">do err_invalid_arg() -&gt; i64</td><td>18</td></tr>
+<tr><td class="sig">do err_negative() -&gt; i64</td><td>19</td></tr>
+<tr><td class="sig">do err_range() -&gt; i64</td><td>20</td></tr>
+<tr><td class="sig">do err_timeout() -&gt; i64</td><td>21</td></tr>
+<tr><td class="sig">do err_cancelled() -&gt; i64</td><td>22</td></tr>
+<tr><td class="sig">do err_parse() -&gt; i64</td><td>23</td></tr>
+<tr><td class="sig">do err_io() -&gt; i64</td><td>24</td></tr>
+<tr><td class="sig">do err_permission() -&gt; i64</td><td>25</td></tr>
+<tr><td class="sig">do err_conflict() -&gt; i64</td><td>26</td></tr>
+<tr><td class="sig">do err_unsupported() -&gt; i64</td><td>27</td></tr>
+<tr><td class="sig">do err_state() -&gt; i64</td><td>28</td></tr>
+<tr><td class="sig">do err_limit() -&gt; i64</td><td>29</td></tr>
+<tr><td class="sig">do err_unknown() -&gt; i64</td><td>30</td></tr>
+<tr><td class="sig">do err_name(code: i64) -&gt; string</td><td>32</td></tr>
+<tr><td class="sig">do err_is_retryable(code: i64) -&gt; bool</td><td>55</td></tr>
+<tr><td class="sig">do err_is_fatal(code: i64) -&gt; bool</td><td>62</td></tr>
+<tr><td class="sig">do err_is_input(code: i64) -&gt; bool</td><td>71</td></tr>
+<tr><td class="sig">do err_severity(code: i64) -&gt; i64</td><td>80</td></tr>
+</tbody></table>
+<h2>OptionI64 Full API</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do opt_i64_some(v: i64) -&gt; OptionI64</td><td>173</td></tr>
+<tr><td class="sig">do opt_i64_none() -&gt; OptionI64</td><td>177</td></tr>
+<tr><td class="sig">do opt_i64_is_some(o: OptionI64) -&gt; bool</td><td>181</td></tr>
+<tr><td class="sig">do opt_i64_is_none(o: OptionI64) -&gt; bool</td><td>188</td></tr>
+<tr><td class="sig">do opt_i64_unwrap_or(o: OptionI64, fallback: i64) -&gt; i64</td><td>195</td></tr>
+<tr><td class="sig">do opt_i64_unwrap_or_zero(o: OptionI64) -&gt; i64</td><td>202</td></tr>
+<tr><td class="sig">do opt_i64_unwrap_or_neg1(o: OptionI64) -&gt; i64</td><td>206</td></tr>
+<tr><td class="sig">do opt_i64_map_add(o: OptionI64, delta: i64) -&gt; OptionI64</td><td>210</td></tr>
+<tr><td class="sig">do opt_i64_map_sub(o: OptionI64, delta: i64) -&gt; OptionI64</td><td>217</td></tr>
+<tr><td class="sig">do opt_i64_map_mul(o: OptionI64, factor: i64) -&gt; OptionI64</td><td>224</td></tr>
+<tr><td class="sig">do opt_i64_map_abs(o: OptionI64) -&gt; OptionI64</td><td>231</td></tr>
+<tr><td class="sig">do opt_i64_map_neg(o: OptionI64) -&gt; OptionI64</td><td>243</td></tr>
+<tr><td class="sig">do opt_i64_map_clamp(o: OptionI64, lo: i64, hi: i64) -&gt; OptionI64</td><td>250</td></tr>
+<tr><td class="sig">do opt_i64_filter_pos(o: OptionI64) -&gt; OptionI64</td><td>261</td></tr>
+<tr><td class="sig">do opt_i64_filter_non_neg(o: OptionI64) -&gt; OptionI64</td><td>271</td></tr>
+<tr><td class="sig">do opt_i64_filter_even(o: OptionI64) -&gt; OptionI64</td><td>281</td></tr>
+<tr><td class="sig">do opt_i64_filter_odd(o: OptionI64) -&gt; OptionI64</td><td>291</td></tr>
+<tr><td class="sig">do opt_i64_filter_range(o: OptionI64, lo: i64, hi: i64) -&gt; OptionI64</td><td>301</td></tr>
+<tr><td class="sig">do opt_i64_or(a: OptionI64, b: OptionI64) -&gt; OptionI64</td><td>311</td></tr>
+<tr><td class="sig">do opt_i64_and(a: OptionI64, b: OptionI64) -&gt; OptionI64</td><td>316</td></tr>
+<tr><td class="sig">do opt_i64_xor(a: OptionI64, b: OptionI64) -&gt; OptionI64</td><td>321</td></tr>
+<tr><td class="sig">do opt_i64_eq(a: OptionI64, b: OptionI64) -&gt; bool</td><td>329</td></tr>
+<tr><td class="sig">do opt_i64_add(a: OptionI64, b: OptionI64) -&gt; OptionI64</td><td>337</td></tr>
+<tr><td class="sig">do opt_i64_mul(a: OptionI64, b: OptionI64) -&gt; OptionI64</td><td>342</td></tr>
+<tr><td class="sig">do opt_i64_min(a: OptionI64, b: OptionI64) -&gt; OptionI64</td><td>347</td></tr>
+<tr><td class="sig">do opt_i64_max(a: OptionI64, b: OptionI64) -&gt; OptionI64</td><td>356</td></tr>
+<tr><td class="sig">do opt_i64_ok_or(o: OptionI64, err_code: i64) -&gt; ResultI64</td><td>365</td></tr>
+<tr><td class="sig">do opt_i64_contains(o: OptionI64, target: i64) -&gt; bool</td><td>372</td></tr>
+<tr><td class="sig">do opt_i64_from_bool(cond: bool, val: i64) -&gt; OptionI64</td><td>379</td></tr>
+<tr><td class="sig">do opt_i64_from_nonzero(val: i64) -&gt; OptionI64</td><td>384</td></tr>
+</tbody></table>
+<h2>OptionI32, OptionF64, OptionBool, OptionStr APIs</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do opt_i32_is_some(o: OptionI32) -&gt; bool</td><td>393</td></tr>
+<tr><td class="sig">do opt_i32_is_none(o: OptionI32) -&gt; bool</td><td>400</td></tr>
+<tr><td class="sig">do opt_i32_unwrap_or(o: OptionI32, fallback: i32) -&gt; i32</td><td>404</td></tr>
+<tr><td class="sig">do opt_i32_map_add(o: OptionI32, delta: i32) -&gt; OptionI32</td><td>411</td></tr>
+<tr><td class="sig">do opt_i32_map_mul(o: OptionI32, factor: i32) -&gt; OptionI32</td><td>418</td></tr>
+<tr><td class="sig">do opt_i32_ok_or(o: OptionI32, err_code: i64) -&gt; ResultI32</td><td>425</td></tr>
+<tr><td class="sig">do opt_i32_or(a: OptionI32, b: OptionI32) -&gt; OptionI32</td><td>432</td></tr>
+<tr><td class="sig">do opt_f64_is_some(o: OptionF64) -&gt; bool</td><td>437</td></tr>
+<tr><td class="sig">do opt_f64_is_none(o: OptionF64) -&gt; bool</td><td>444</td></tr>
+<tr><td class="sig">do opt_f64_unwrap_or(o: OptionF64, fallback: f64) -&gt; f64</td><td>448</td></tr>
+<tr><td class="sig">do opt_f64_map_add(o: OptionF64, delta: f64) -&gt; OptionF64</td><td>455</td></tr>
+<tr><td class="sig">do opt_f64_map_mul(o: OptionF64, factor: f64) -&gt; OptionF64</td><td>462</td></tr>
+<tr><td class="sig">do opt_f64_ok_or(o: OptionF64, err_code: i64) -&gt; ResultF64</td><td>469</td></tr>
+<tr><td class="sig">do opt_f64_or(a: OptionF64, b: OptionF64) -&gt; OptionF64</td><td>476</td></tr>
+<tr><td class="sig">do opt_bool_is_some(o: OptionBool) -&gt; bool</td><td>481</td></tr>
+<tr><td class="sig">do opt_bool_is_none(o: OptionBool) -&gt; bool</td><td>488</td></tr>
+<tr><td class="sig">do opt_bool_unwrap_or(o: OptionBool, fallback: bool) -&gt; bool</td><td>492</td></tr>
+<tr><td class="sig">do opt_bool_map_not(o: OptionBool) -&gt; OptionBool</td><td>499</td></tr>
+<tr><td class="sig">do opt_bool_ok_or(o: OptionBool, err_code: i64) -&gt; ResultBool</td><td>506</td></tr>
+<tr><td class="sig">do opt_str_is_some(o: OptionStr) -&gt; bool</td><td>513</td></tr>
+<tr><td class="sig">do opt_str_is_none(o: OptionStr) -&gt; bool</td><td>520</td></tr>
+<tr><td class="sig">do opt_str_unwrap_or(o: OptionStr, fallback: string) -&gt; string</td><td>524</td></tr>
+<tr><td class="sig">do opt_str_unwrap_or_empty(o: OptionStr) -&gt; string</td><td>531</td></tr>
+<tr><td class="sig">do opt_str_ok_or(o: OptionStr, err_code: i64) -&gt; ResultStr</td><td>535</td></tr>
+<tr><td class="sig">do opt_str_or(a: OptionStr, b: OptionStr) -&gt; OptionStr</td><td>542</td></tr>
+</tbody></table>
+<h2>ResultI64 Full API</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do res_i64_ok(v: i64) -&gt; ResultI64</td><td>551</td></tr>
+<tr><td class="sig">do res_i64_err(code: i64) -&gt; ResultI64</td><td>555</td></tr>
+<tr><td class="sig">do res_i64_is_ok(r: ResultI64) -&gt; bool</td><td>559</td></tr>
+<tr><td class="sig">do res_i64_is_err(r: ResultI64) -&gt; bool</td><td>566</td></tr>
+<tr><td class="sig">do res_i64_unwrap_or(r: ResultI64, fallback: i64) -&gt; i64</td><td>573</td></tr>
+<tr><td class="sig">do res_i64_unwrap_or_zero(r: ResultI64) -&gt; i64</td><td>580</td></tr>
+<tr><td class="sig">do res_i64_unwrap_or_neg1(r: ResultI64) -&gt; i64</td><td>584</td></tr>
+<tr><td class="sig">do res_i64_err_or(r: ResultI64, fallback_err: i64) -&gt; i64</td><td>588</td></tr>
+<tr><td class="sig">do res_i64_err_code(r: ResultI64) -&gt; i64</td><td>595</td></tr>
+<tr><td class="sig">do res_i64_to_opt(r: ResultI64) -&gt; OptionI64</td><td>599</td></tr>
+<tr><td class="sig">do res_i64_err_to_opt(r: ResultI64) -&gt; OptionI64</td><td>606</td></tr>
+<tr><td class="sig">do res_i64_map_add(r: ResultI64, delta: i64) -&gt; ResultI64</td><td>613</td></tr>
+<tr><td class="sig">do res_i64_map_sub(r: ResultI64, delta: i64) -&gt; ResultI64</td><td>620</td></tr>
+<tr><td class="sig">do res_i64_map_mul(r: ResultI64, factor: i64) -&gt; ResultI64</td><td>627</td></tr>
+<tr><td class="sig">do res_i64_map_div(r: ResultI64, divisor: i64) -&gt; ResultI64</td><td>634</td></tr>
+<tr><td class="sig">do res_i64_map_abs(r: ResultI64) -&gt; ResultI64</td><td>644</td></tr>
+<tr><td class="sig">do res_i64_map_neg(r: ResultI64) -&gt; ResultI64</td><td>654</td></tr>
+<tr><td class="sig">do res_i64_map_clamp(r: ResultI64, lo: i64, hi: i64) -&gt; ResultI64</td><td>661</td></tr>
+<tr><td class="sig">do res_i64_map_err_code(r: ResultI64, new_code: i64) -&gt; ResultI64</td><td>672</td></tr>
+<tr><td class="sig">do res_i64_or(a: ResultI64, b: ResultI64) -&gt; ResultI64</td><td>679</td></tr>
+<tr><td class="sig">do res_i64_and(a: ResultI64, b: ResultI64) -&gt; ResultI64</td><td>684</td></tr>
+<tr><td class="sig">do res_i64_eq(a: ResultI64, b: ResultI64) -&gt; bool</td><td>689</td></tr>
+<tr><td class="sig">do res_i64_contains(r: ResultI64, target: i64) -&gt; bool</td><td>697</td></tr>
+<tr><td class="sig">do res_i64_contains_err(r: ResultI64, code: i64) -&gt; bool</td><td>704</td></tr>
+<tr><td class="sig">do res_i64_add_results(a: ResultI64, b: ResultI64) -&gt; ResultI64</td><td>711</td></tr>
+<tr><td class="sig">do res_i64_sub_results(a: ResultI64, b: ResultI64) -&gt; ResultI64</td><td>717</td></tr>
+<tr><td class="sig">do res_i64_mul_results(a: ResultI64, b: ResultI64) -&gt; ResultI64</td><td>723</td></tr>
+<tr><td class="sig">do res_i64_div_results(a: ResultI64, b: ResultI64) -&gt; ResultI64</td><td>729</td></tr>
+<tr><td class="sig">do res_i64_is_retryable(r: ResultI64) -&gt; bool</td><td>737</td></tr>
+<tr><td class="sig">do res_i64_status_name(r: ResultI64) -&gt; string</td><td>744</td></tr>
+</tbody></table>
+<h2>ResultI32, ResultF64, ResultBool, ResultStr APIs</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do res_i32_is_ok(r: ResultI32) -&gt; bool</td><td>755</td></tr>
+<tr><td class="sig">do res_i32_is_err(r: ResultI32) -&gt; bool</td><td>762</td></tr>
+<tr><td class="sig">do res_i32_unwrap_or(r: ResultI32, fallback: i32) -&gt; i32</td><td>766</td></tr>
+<tr><td class="sig">do res_i32_err_code(r: ResultI32) -&gt; i64</td><td>773</td></tr>
+<tr><td class="sig">do res_i32_to_opt(r: ResultI32) -&gt; OptionI32</td><td>780</td></tr>
+<tr><td class="sig">do res_i32_or(a: ResultI32, b: ResultI32) -&gt; ResultI32</td><td>787</td></tr>
+<tr><td class="sig">do res_f64_is_ok(r: ResultF64) -&gt; bool</td><td>792</td></tr>
+<tr><td class="sig">do res_f64_is_err(r: ResultF64) -&gt; bool</td><td>799</td></tr>
+<tr><td class="sig">do res_f64_unwrap_or(r: ResultF64, fallback: f64) -&gt; f64</td><td>803</td></tr>
+<tr><td class="sig">do res_f64_err_code(r: ResultF64) -&gt; i64</td><td>810</td></tr>
+<tr><td class="sig">do res_f64_to_opt(r: ResultF64) -&gt; OptionF64</td><td>817</td></tr>
+<tr><td class="sig">do res_f64_or(a: ResultF64, b: ResultF64) -&gt; ResultF64</td><td>824</td></tr>
+<tr><td class="sig">do res_f64_map_add(r: ResultF64, delta: f64) -&gt; ResultF64</td><td>829</td></tr>
+<tr><td class="sig">do res_f64_map_mul(r: ResultF64, factor: f64) -&gt; ResultF64</td><td>836</td></tr>
+<tr><td class="sig">do res_bool_is_ok(r: ResultBool) -&gt; bool</td><td>843</td></tr>
+<tr><td class="sig">do res_bool_unwrap_or(r: ResultBool, fallback: bool) -&gt; bool</td><td>850</td></tr>
+<tr><td class="sig">do res_bool_err_code(r: ResultBool) -&gt; i64</td><td>857</td></tr>
+<tr><td class="sig">do res_bool_to_opt(r: ResultBool) -&gt; OptionBool</td><td>864</td></tr>
+<tr><td class="sig">do res_str_is_ok(r: ResultStr) -&gt; bool</td><td>871</td></tr>
+<tr><td class="sig">do res_str_unwrap_or(r: ResultStr, fallback: string) -&gt; string</td><td>878</td></tr>
+<tr><td class="sig">do res_str_err_code(r: ResultStr) -&gt; i64</td><td>885</td></tr>
+<tr><td class="sig">do res_str_to_opt(r: ResultStr) -&gt; OptionStr</td><td>892</td></tr>
+<tr><td class="sig">do res_str_or(a: ResultStr, b: ResultStr) -&gt; ResultStr</td><td>899</td></tr>
+</tbody></table>
+<h2>Checked Safe Arithmetic Returning Native Result</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do safe_div_i64(a: i64, b: i64) -&gt; ResultI64</td><td>908</td></tr>
+<tr><td class="sig">do safe_mod_i64(a: i64, b: i64) -&gt; ResultI64</td><td>913</td></tr>
+<tr><td class="sig">do safe_div_i32(a: i32, b: i32) -&gt; ResultI32</td><td>918</td></tr>
+<tr><td class="sig">do safe_mod_i32(a: i32, b: i32) -&gt; ResultI32</td><td>923</td></tr>
+<tr><td class="sig">do safe_div_f64(a: f64, b: f64) -&gt; ResultF64</td><td>928</td></tr>
+<tr><td class="sig">do safe_reciprocal_f64(x: f64) -&gt; ResultF64</td><td>933</td></tr>
+<tr><td class="sig">do safe_ratio_f64(part: f64, total: f64) -&gt; ResultF64</td><td>938</td></tr>
+<tr><td class="sig">do safe_percent_f64(part: f64, total: f64) -&gt; ResultF64</td><td>943</td></tr>
+<tr><td class="sig">do safe_add_bounded(a: i64, b: i64, lo: i64, hi: i64) -&gt; ResultI64</td><td>948</td></tr>
+<tr><td class="sig">do safe_sub_bounded(a: i64, b: i64, lo: i64, hi: i64) -&gt; ResultI64</td><td>955</td></tr>
+<tr><td class="sig">do safe_pow_i64(base: i64, exp: i64) -&gt; ResultI64</td><td>962</td></tr>
+<tr><td class="sig">do safe_sqrt_int(n: i64) -&gt; ResultI64</td><td>973</td></tr>
+<tr><td class="sig">do safe_factorial_i64(n: i64) -&gt; ResultI64</td><td>982</td></tr>
+<tr><td class="sig">do safe_gcd_i64(a: i64, b: i64) -&gt; ResultI64</td><td>994</td></tr>
+<tr><td class="sig">do safe_lcm_i64(a: i64, b: i64) -&gt; ResultI64</td><td>1008</td></tr>
+<tr><td class="sig">do safe_average_i64(sum: i64, count: i64) -&gt; ResultI64</td><td>1019</td></tr>
+<tr><td class="sig">do safe_mid_i64(a: i64, b: i64) -&gt; ResultI64</td><td>1024</td></tr>
+<tr><td class="sig">do safe_step_div(a: i64, b: i64, c: i64) -&gt; ResultI64</td><td>1028</td></tr>
+</tbody></table>
+<h2>Range, Domain &amp; Input Validators</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do validate_range_i64(v: i64, lo: i64, hi: i64) -&gt; ResultI64</td><td>1038</td></tr>
+<tr><td class="sig">do validate_positive_i64(v: i64) -&gt; ResultI64</td><td>1044</td></tr>
+<tr><td class="sig">do validate_non_negative_i64(v: i64) -&gt; ResultI64</td><td>1049</td></tr>
+<tr><td class="sig">do validate_non_zero_i64(v: i64) -&gt; ResultI64</td><td>1054</td></tr>
+<tr><td class="sig">do validate_index(idx: i64, length: i64) -&gt; ResultI64</td><td>1059</td></tr>
+<tr><td class="sig">do validate_percent_i64(v: i64) -&gt; ResultI64</td><td>1065</td></tr>
+<tr><td class="sig">do validate_age_i64(v: i64) -&gt; ResultI64</td><td>1069</td></tr>
+<tr><td class="sig">do validate_port_i64(v: i64) -&gt; ResultI64</td><td>1073</td></tr>
+<tr><td class="sig">do validate_month_i64(v: i64) -&gt; ResultI64</td><td>1077</td></tr>
+<tr><td class="sig">do validate_day_i64(v: i64) -&gt; ResultI64</td><td>1081</td></tr>
+<tr><td class="sig">do validate_hour_i64(v: i64) -&gt; ResultI64</td><td>1085</td></tr>
+<tr><td class="sig">do validate_minute_i64(v: i64) -&gt; ResultI64</td><td>1089</td></tr>
+<tr><td class="sig">do validate_even_i64(v: i64) -&gt; ResultI64</td><td>1093</td></tr>
+<tr><td class="sig">do validate_odd_i64(v: i64) -&gt; ResultI64</td><td>1098</td></tr>
+<tr><td class="sig">do validate_divisible_i64(v: i64, d: i64) -&gt; ResultI64</td><td>1103</td></tr>
+<tr><td class="sig">do validate_unit_f64(v: f64) -&gt; ResultF64</td><td>1109</td></tr>
+<tr><td class="sig">do validate_positive_f64(v: f64) -&gt; ResultF64</td><td>1114</td></tr>
+<tr><td class="sig">do validate_non_negative_f64(v: f64) -&gt; ResultF64</td><td>1119</td></tr>
+</tbody></table>
+<h2>List&lt;i64&gt; Safe Accessors &amp; Batch Queries (Pure read Borrows)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do opt_list_first(read xs: List&lt;i64&gt;) -&gt; OptionI64</td><td>1128</td></tr>
+<tr><td class="sig">do opt_list_last(read xs: List&lt;i64&gt;) -&gt; OptionI64</td><td>1133</td></tr>
+<tr><td class="sig">do opt_list_at(read xs: List&lt;i64&gt;, idx: i64) -&gt; OptionI64</td><td>1139</td></tr>
+<tr><td class="sig">do res_list_at(read xs: List&lt;i64&gt;, idx: i64) -&gt; ResultI64</td><td>1144</td></tr>
+<tr><td class="sig">do res_list_first(read xs: List&lt;i64&gt;) -&gt; ResultI64</td><td>1150</td></tr>
+<tr><td class="sig">do res_list_last(read xs: List&lt;i64&gt;) -&gt; ResultI64</td><td>1155</td></tr>
+<tr><td class="sig">do opt_list_find(read xs: List&lt;i64&gt;, target: i64) -&gt; OptionI64</td><td>1161</td></tr>
+<tr><td class="sig">do opt_list_find_last(read xs: List&lt;i64&gt;, target: i64) -&gt; OptionI64</td><td>1171</td></tr>
+<tr><td class="sig">do opt_list_min(read xs: List&lt;i64&gt;) -&gt; OptionI64</td><td>1180</td></tr>
+<tr><td class="sig">do opt_list_max(read xs: List&lt;i64&gt;) -&gt; OptionI64</td><td>1192</td></tr>
+<tr><td class="sig">do opt_list_sum(read xs: List&lt;i64&gt;) -&gt; OptionI64</td><td>1204</td></tr>
+<tr><td class="sig">do opt_list_avg(read xs: List&lt;i64&gt;) -&gt; OptionI64</td><td>1216</td></tr>
+<tr><td class="sig">do res_list_avg(read xs: List&lt;i64&gt;) -&gt; ResultI64</td><td>1228</td></tr>
+<tr><td class="sig">do res_list_validate_positive(read xs: List&lt;i64&gt;) -&gt; ResultI64</td><td>1240</td></tr>
+<tr><td class="sig">do res_list_validate_range(read xs: List&lt;i64&gt;, lo: i64, hi: i64) -&gt; ResultI64</td><td>1251</td></tr>
+<tr><td class="sig">do opt_list_first_positive(read xs: List&lt;i64&gt;) -&gt; OptionI64</td><td>1262</td></tr>
+<tr><td class="sig">do opt_list_first_negative(read xs: List&lt;i64&gt;) -&gt; OptionI64</td><td>1272</td></tr>
+<tr><td class="sig">do opt_list_first_even(read xs: List&lt;i64&gt;) -&gt; OptionI64</td><td>1282</td></tr>
+<tr><td class="sig">do opt_list_first_odd(read xs: List&lt;i64&gt;) -&gt; OptionI64</td><td>1292</td></tr>
+</tbody></table>
+<h2>Ordering, EitherI64, ValidationI64, TriState &amp; BoundI64</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do cmp_i64(a: i64, b: i64) -&gt; Ordering</td><td>1306</td></tr>
+<tr><td class="sig">do cmp_i32(a: i32, b: i32) -&gt; Ordering</td><td>1312</td></tr>
+<tr><td class="sig">do cmp_f64(a: f64, b: f64) -&gt; Ordering</td><td>1318</td></tr>
+<tr><td class="sig">do ord_to_i64(o: Ordering) -&gt; i64</td><td>1324</td></tr>
+<tr><td class="sig">do ord_is_eq(o: Ordering) -&gt; bool</td><td>1332</td></tr>
+<tr><td class="sig">do ord_is_lt(o: Ordering) -&gt; bool</td><td>1340</td></tr>
+<tr><td class="sig">do ord_is_gt(o: Ordering) -&gt; bool</td><td>1348</td></tr>
+<tr><td class="sig">do ord_reverse(o: Ordering) -&gt; Ordering</td><td>1356</td></tr>
+<tr><td class="sig">do either_is_left(e: EitherI64) -&gt; bool</td><td>1364</td></tr>
+<tr><td class="sig">do either_is_right(e: EitherI64) -&gt; bool</td><td>1371</td></tr>
+<tr><td class="sig">do either_left_or(e: EitherI64, fallback: i64) -&gt; i64</td><td>1375</td></tr>
+<tr><td class="sig">do either_right_or(e: EitherI64, fallback: i64) -&gt; i64</td><td>1382</td></tr>
+<tr><td class="sig">do either_swap(e: EitherI64) -&gt; EitherI64</td><td>1389</td></tr>
+<tr><td class="sig">do val_is_valid(v: ValidationI64) -&gt; bool</td><td>1396</td></tr>
+<tr><td class="sig">do val_unwrap_or(v: ValidationI64, fallback: i64) -&gt; i64</td><td>1403</td></tr>
+<tr><td class="sig">do val_err_count(v: ValidationI64) -&gt; i64</td><td>1410</td></tr>
+<tr><td class="sig">do val_combine_add(a: ValidationI64, b: ValidationI64) -&gt; ValidationI64</td><td>1417</td></tr>
+<tr><td class="sig">do val_to_result(v: ValidationI64) -&gt; ResultI64</td><td>1426</td></tr>
+<tr><td class="sig">do tri_is_on(t: TriState) -&gt; bool</td><td>1433</td></tr>
+<tr><td class="sig">do tri_is_off(t: TriState) -&gt; bool</td><td>1441</td></tr>
+<tr><td class="sig">do tri_not(t: TriState) -&gt; TriState</td><td>1449</td></tr>
+<tr><td class="sig">do bound_allows_lo(b: BoundI64, x: i64) -&gt; bool</td><td>1457</td></tr>
+<tr><td class="sig">do bound_allows_hi(b: BoundI64, x: i64) -&gt; bool</td><td>1465</td></tr>
+<tr><td class="sig">do bound_in_interval(lo: BoundI64, hi: BoundI64, x: i64) -&gt; bool</td><td>1473</td></tr>
+</tbody></table>
+<p><a href="stdlib.html">All libraries</a></p>
+</main>
+<footer>Stobx: memory safety declared as intent. Reference pages are generated from the shipped source signatures. <a href="llms.txt">llms.txt</a> · <a href="llms-full.txt">llms-full.txt</a></footer>
+<script src="assets/app.js"></script>
+</body>
+</html>

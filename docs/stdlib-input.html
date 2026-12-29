@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>std/input | Stobx</title>
+<meta name="description" content="Safe stdin: EOF-safe readers, strict parsing that rejects trailing junk, validators, retrying prompts.">
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="topin">
+<a class="logo" href="index.html">Stob<span>x</span></a>
+<nav><a href="index.html">Home</a><a href="learn.html">Learn</a><a href="language.html">Language</a><a href="intent.html">Intent</a><a href="examples.html">Examples</a><a href="stdlib.html">Stdlib</a><a href="cli.html">CLI & Targets</a><a href="diagnostics.html">Diagnostics</a><a href="internals.html">Internals</a><a href="ai.html">For AI</a><a href="faq.html">FAQ</a></nav>
+</div></header>
+<main>
+<h1>std/input</h1>
+<p class="lead">Safe stdin: EOF-safe readers, strict parsing that rejects trailing junk, validators, retrying prompts.</p>
+<pre><code class="language-stobx">import "src/std/input.stobx";</code></pre>
+<p class="muted">875 lines · 90 functions · 2 extern C declarations · imports: <code>src/std/result.stobx</code></p>
+<input class="search" id="sigsearch" type="search" placeholder="Filter signatures...">
+<h2>Input Error Codes (returned via std/result.stobx Result* types)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do ierr_none() -&gt; i64</td><td>25</td></tr>
+<tr><td class="sig">do ierr_eof() -&gt; i64</td><td>26</td></tr>
+<tr><td class="sig">do ierr_empty() -&gt; i64</td><td>27</td></tr>
+<tr><td class="sig">do ierr_not_number() -&gt; i64</td><td>28</td></tr>
+<tr><td class="sig">do ierr_out_of_range() -&gt; i64</td><td>29</td></tr>
+<tr><td class="sig">do ierr_max_tries() -&gt; i64</td><td>30</td></tr>
+<tr><td class="sig">do ierr_overflow() -&gt; i64</td><td>31</td></tr>
+<tr><td class="sig">do ierr_not_bool() -&gt; i64</td><td>32</td></tr>
+<tr><td class="sig">do ierr_invalid_choice() -&gt; i64</td><td>33</td></tr>
+<tr><td class="sig">do ierr_missing_token() -&gt; i64</td><td>34</td></tr>
+<tr><td class="sig">do ierr_bad_format() -&gt; i64</td><td>35</td></tr>
+<tr><td class="sig">do ierr_name(code: i64) -&gt; string</td><td>37</td></tr>
+<tr><td class="sig">do ierr_is_eof(code: i64) -&gt; bool</td><td>52</td></tr>
+<tr><td class="sig">do ierr_is_empty(code: i64) -&gt; bool</td><td>53</td></tr>
+<tr><td class="sig">do ierr_is_parse(code: i64) -&gt; bool</td><td>54</td></tr>
+<tr><td class="sig">do ierr_is_retryable(code: i64) -&gt; bool</td><td>58</td></tr>
+<tr><td class="sig">do in_res_i64_status(r: ResultI64) -&gt; string</td><td>63</td></tr>
+<tr><td class="sig">do in_res_i32_status(r: ResultI32) -&gt; string</td><td>70</td></tr>
+<tr><td class="sig">do in_res_f64_status(r: ResultF64) -&gt; string</td><td>77</td></tr>
+<tr><td class="sig">do in_res_bool_status(r: ResultBool) -&gt; string</td><td>84</td></tr>
+</tbody></table>
+<h2>Byte Classification Helpers (Pure Safe)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do in_is_space(b: i64) -&gt; bool</td><td>95</td></tr>
+<tr><td class="sig">do in_is_digit(b: i64) -&gt; bool</td><td>102</td></tr>
+<tr><td class="sig">do in_is_upper(b: i64) -&gt; bool</td><td>106</td></tr>
+<tr><td class="sig">do in_is_lower(b: i64) -&gt; bool</td><td>110</td></tr>
+<tr><td class="sig">do in_is_alpha(b: i64) -&gt; bool</td><td>114</td></tr>
+<tr><td class="sig">do in_is_alnum(b: i64) -&gt; bool</td><td>118</td></tr>
+<tr><td class="sig">do in_is_hex(b: i64) -&gt; bool</td><td>122</td></tr>
+<tr><td class="sig">do in_to_lower(b: i64) -&gt; i64</td><td>129</td></tr>
+<tr><td class="sig">do in_to_upper(b: i64) -&gt; i64</td><td>134</td></tr>
+</tbody></table>
+<h2>Raw Stdin Readers (EOF-Safe, raw isolated inside)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">raw do in_read_char_raw() -&gt; OptionI64</td><td>143</td></tr>
+<tr><td class="sig">do in_read_char() -&gt; OptionI64</td><td>150</td></tr>
+<tr><td class="sig">raw do in_write_byte_raw(b: i64) -&gt; bool</td><td>154</td></tr>
+<tr><td class="sig">do in_print_buf(read buf: List&lt;i64&gt;) -&gt; i64</td><td>161</td></tr>
+<tr><td class="sig">do in_println_buf(read buf: List&lt;i64&gt;) -&gt; i64</td><td>171</td></tr>
+<tr><td class="sig">do in_read_line_into(edit out: List&lt;i64&gt;) -&gt; ResultI64</td><td>177</td></tr>
+<tr><td class="sig">do in_read_line_limited(edit out: List&lt;i64&gt;, max_chars: i64) -&gt; ResultI64</td><td>199</td></tr>
+<tr><td class="sig">do in_read_all_into(edit out: List&lt;i64&gt;) -&gt; ResultI64</td><td>222</td></tr>
+<tr><td class="sig">do in_skip_line() -&gt; ResultBool</td><td>235</td></tr>
+<tr><td class="sig">do in_read_non_space_char() -&gt; ResultI64</td><td>251</td></tr>
+<tr><td class="sig">do in_pause(prompt: string) -&gt; ResultBool</td><td>261</td></tr>
+</tbody></table>
+<h2>Text Buffer Processing (trim, empty, len, first, split, tokens)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do buf_clear(own buf: List&lt;i64&gt;) -&gt; List&lt;i64&gt;</td><td>270</td></tr>
+<tr><td class="sig">do buf_len(read buf: List&lt;i64&gt;) -&gt; i64</td><td>275</td></tr>
+<tr><td class="sig">do buf_is_empty(read buf: List&lt;i64&gt;) -&gt; bool</td><td>279</td></tr>
+<tr><td class="sig">do buf_first_char(read buf: List&lt;i64&gt;) -&gt; OptionI64</td><td>283</td></tr>
+<tr><td class="sig">do buf_last_char(read buf: List&lt;i64&gt;) -&gt; OptionI64</td><td>288</td></tr>
+<tr><td class="sig">do buf_is_blank(read buf: List&lt;i64&gt;) -&gt; bool</td><td>294</td></tr>
+<tr><td class="sig">do buf_trim_start_idx(read buf: List&lt;i64&gt;) -&gt; i64</td><td>304</td></tr>
+<tr><td class="sig">do buf_trim_end_idx(read buf: List&lt;i64&gt;) -&gt; i64</td><td>313</td></tr>
+<tr><td class="sig">do buf_trim_into(read src: List&lt;i64&gt;, edit dst: List&lt;i64&gt;) -&gt; i64</td><td>321</td></tr>
+<tr><td class="sig">do buf_trim_start_into(read src: List&lt;i64&gt;, edit dst: List&lt;i64&gt;) -&gt; i64</td><td>334</td></tr>
+<tr><td class="sig">do buf_trim_end_into(read src: List&lt;i64&gt;, edit dst: List&lt;i64&gt;) -&gt; i64</td><td>347</td></tr>
+<tr><td class="sig">do buf_to_lower_inplace(edit buf: List&lt;i64&gt;)</td><td>357</td></tr>
+<tr><td class="sig">do buf_to_upper_inplace(edit buf: List&lt;i64&gt;)</td><td>366</td></tr>
+<tr><td class="sig">do buf_eq(read a: List&lt;i64&gt;, read b: List&lt;i64&gt;) -&gt; bool</td><td>375</td></tr>
+<tr><td class="sig">do buf_eq_ignore_case(read a: List&lt;i64&gt;, read b: List&lt;i64&gt;) -&gt; bool</td><td>387</td></tr>
+<tr><td class="sig">do buf_starts_with(read buf: List&lt;i64&gt;, read prefix: List&lt;i64&gt;) -&gt; bool</td><td>399</td></tr>
+<tr><td class="sig">do buf_ends_with(read buf: List&lt;i64&gt;, read suffix: List&lt;i64&gt;) -&gt; bool</td><td>410</td></tr>
+<tr><td class="sig">do buf_count_char(read buf: List&lt;i64&gt;, ch: i64) -&gt; i64</td><td>423</td></tr>
+<tr><td class="sig">do buf_find_char(read buf: List&lt;i64&gt;, ch: i64) -&gt; OptionI64</td><td>434</td></tr>
+<tr><td class="sig">do buf_contains_char(read buf: List&lt;i64&gt;, ch: i64) -&gt; bool</td><td>444</td></tr>
+<tr><td class="sig">do buf_is_digits_only(read buf: List&lt;i64&gt;) -&gt; bool</td><td>448</td></tr>
+<tr><td class="sig">do buf_is_alpha_only(read buf: List&lt;i64&gt;) -&gt; bool</td><td>460</td></tr>
+<tr><td class="sig">do buf_is_alnum_only(read buf: List&lt;i64&gt;) -&gt; bool</td><td>472</td></tr>
+<tr><td class="sig">do buf_word_count(read buf: List&lt;i64&gt;) -&gt; i64</td><td>484</td></tr>
+<tr><td class="sig">do buf_get_word_at(read src: List&lt;i64&gt;, target_idx: i64, edit out: List&lt;i64&gt;) -&gt; ResultI64</td><td>503</td></tr>
+<tr><td class="sig">do buf_split_cmd_args(read src: List&lt;i64&gt;, edit cmd: List&lt;i64&gt;, edit rest: List&lt;i64&gt;) -&gt; ResultI64</td><td>533</td></tr>
+</tbody></table>
+<h2>Strict Parsing (rejects trailing junk like "12abc"!)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do parse_buf_i64(read buf: List&lt;i64&gt;) -&gt; ResultI64</td><td>558</td></tr>
+<tr><td class="sig">do parse_buf_i32(read buf: List&lt;i64&gt;) -&gt; ResultI32</td><td>598</td></tr>
+<tr><td class="sig">do parse_buf_f64(read buf: List&lt;i64&gt;) -&gt; ResultF64</td><td>610</td></tr>
+<tr><td class="sig">do parse_buf_bool(read buf: List&lt;i64&gt;) -&gt; ResultBool</td><td>659</td></tr>
+</tbody></table>
+<h2>Input Range &amp; Domain Validators</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do in_check_range_i64(r: ResultI64, lo: i64, hi: i64) -&gt; ResultI64</td><td>713</td></tr>
+<tr><td class="sig">do in_check_age(r: ResultI64) -&gt; ResultI64</td><td>720</td></tr>
+<tr><td class="sig">do in_check_percent(r: ResultI64) -&gt; ResultI64</td><td>724</td></tr>
+<tr><td class="sig">do in_check_port(r: ResultI64) -&gt; ResultI64</td><td>728</td></tr>
+<tr><td class="sig">do in_check_choice(r: ResultI64, min_idx: i64, max_idx: i64) -&gt; ResultI64</td><td>732</td></tr>
+<tr><td class="sig">do in_check_range_f64(r: ResultF64, lo: f64, hi: f64) -&gt; ResultF64</td><td>739</td></tr>
+</tbody></table>
+<h2>Ready-to-Use Interactive Prompts (Retry + Default + Range)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do prompt_line_into(prompt: string, edit out: List&lt;i64&gt;) -&gt; ResultI64</td><td>750</td></tr>
+<tr><td class="sig">do prompt_i64(prompt: string) -&gt; ResultI64</td><td>755</td></tr>
+<tr><td class="sig">do prompt_i64_default(prompt: string, default_val: i64) -&gt; ResultI64</td><td>763</td></tr>
+<tr><td class="sig">do prompt_i64_range(prompt: string, lo: i64, hi: i64, max_tries: i64) -&gt; ResultI64</td><td>772</td></tr>
+<tr><td class="sig">do prompt_i32(prompt: string) -&gt; ResultI32</td><td>787</td></tr>
+<tr><td class="sig">do prompt_f64(prompt: string) -&gt; ResultF64</td><td>795</td></tr>
+<tr><td class="sig">do prompt_f64_default(prompt: string, default_val: f64) -&gt; ResultF64</td><td>803</td></tr>
+<tr><td class="sig">do prompt_f64_range(prompt: string, lo: f64, hi: f64, max_tries: i64) -&gt; ResultF64</td><td>812</td></tr>
+<tr><td class="sig">do prompt_confirm(prompt: string, max_tries: i64) -&gt; ResultBool</td><td>827</td></tr>
+<tr><td class="sig">do prompt_confirm_default(prompt: string, default_yes: bool) -&gt; ResultBool</td><td>841</td></tr>
+<tr><td class="sig">do prompt_choice(prompt: string, min_idx: i64, max_idx: i64, max_tries: i64) -&gt; ResultI64</td><td>850</td></tr>
+<tr><td class="sig">do prompt_age(prompt: string, max_tries: i64) -&gt; ResultI64</td><td>865</td></tr>
+<tr><td class="sig">do prompt_percent(prompt: string, max_tries: i64) -&gt; ResultI64</td><td>869</td></tr>
+<tr><td class="sig">do prompt_port(prompt: string, max_tries: i64) -&gt; ResultI64</td><td>873</td></tr>
+</tbody></table>
+<h2>Extern C declarations</h2><p class="muted">Private FFI surface. Calls go through <code>raw do</code> wrappers; the public API above is safe.</p>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">extern do getchar() -&gt; i32</td><td>18</td></tr>
+<tr><td class="sig">extern do putchar(ch: i32) -&gt; i32</td><td>19</td></tr>
+</tbody></table>
+<p><a href="stdlib.html">All libraries</a></p>
+</main>
+<footer>Stobx: memory safety declared as intent. Reference pages are generated from the shipped source signatures. <a href="llms.txt">llms.txt</a> · <a href="llms-full.txt">llms-full.txt</a></footer>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>std/compiler/parser | Stobx</title>
+<meta name="description" content="Parser in Stobx: arena tree, checkpoints and rollback, expectation and recovery, operator rules.">
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="topin">
+<a class="logo" href="index.html">Stob<span>x</span></a>
+<nav><a href="index.html">Home</a><a href="learn.html">Learn</a><a href="language.html">Language</a><a href="intent.html">Intent</a><a href="examples.html">Examples</a><a href="stdlib.html">Stdlib</a><a href="cli.html">CLI & Targets</a><a href="diagnostics.html">Diagnostics</a><a href="internals.html">Internals</a><a href="ai.html">For AI</a><a href="faq.html">FAQ</a></nav>
+</div></header>
+<main>
+<h1>std/compiler/parser</h1>
+<p class="lead">Parser in Stobx: arena tree, checkpoints and rollback, expectation and recovery, operator rules.</p>
+<pre><code class="language-stobx">import "src/std/compiler/parser.stobx";</code></pre>
+<p class="muted">1,165 lines · 92 functions · imports: <code>src/std/compiler/diag.stobx</code></p>
+<h2>Types</h2><ul>
+<li><code>struct TokenView</code> <span class="muted small">line 40</span></li>
+<li><code>struct PSpan</code> <span class="muted small">line 49</span></li>
+<li><code>struct PNode</code> <span class="muted small">line 73</span></li>
+<li><code>struct PEdge</code> <span class="muted small">line 88</span></li>
+<li><code>struct PResult</code> <span class="muted small">line 94</span></li>
+<li><code>struct JournalEntry</code> <span class="muted small">line 101</span></li>
+<li><code>struct DelimPair</code> <span class="muted small">line 112</span></li>
+<li><code>struct ModifierEntry</code> <span class="muted small">line 114</span></li>
+<li><code>struct OpRuleEntry</code> <span class="muted small">line 122</span></li>
+<li><code>struct KindHandlerEntry</code> <span class="muted small">line 129</span></li>
+<li><code>struct NodeNameEntry</code> <span class="muted small">line 134</span></li>
+<li><code>struct ParserConfig</code> <span class="muted small">line 139</span></li>
+<li><code>struct NodeUndo</code> <span class="muted small">line 183</span></li>
+<li><code>struct EdgeUndo</code> <span class="muted small">line 188</span></li>
+<li><code>struct PCheckpoint</code> <span class="muted small">line 193</span></li>
+<li><code>struct PParser</code> <span class="muted small">line 210</span></li>
+<li><code>struct ModResult</code> <span class="muted small">line 858</span></li>
+</ul>
+<input class="search" id="sigsearch" type="search" placeholder="Filter signatures...">
+<h2>Frozen Constants &amp; Core Data Model</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do pnode_none() -&gt; i64</td><td>22</td></tr>
+<tr><td class="sig">do pspan_invalid_val() -&gt; i64</td><td>23</td></tr>
+<tr><td class="sig">do pres_ok() -&gt; i64</td><td>25</td></tr>
+<tr><td class="sig">do pres_no_match() -&gt; i64</td><td>26</td></tr>
+<tr><td class="sig">do pres_error() -&gt; i64</td><td>27</td></tr>
+<tr><td class="sig">do p_trailing_allow() -&gt; i64</td><td>29</td></tr>
+<tr><td class="sig">do p_trailing_forbid() -&gt; i64</td><td>30</td></tr>
+<tr><td class="sig">do p_assoc_left() -&gt; i64</td><td>32</td></tr>
+<tr><td class="sig">do p_assoc_right() -&gt; i64</td><td>33</td></tr>
+<tr><td class="sig">do p_assoc_none() -&gt; i64</td><td>34</td></tr>
+<tr><td class="sig">do p_close_insert_only() -&gt; i64</td><td>36</td></tr>
+<tr><td class="sig">do p_close_skip_same_line() -&gt; i64</td><td>37</td></tr>
+<tr><td class="sig">do p_close_skip_to_sync() -&gt; i64</td><td>38</td></tr>
+<tr><td class="sig">do pspan_invalid() -&gt; PSpan</td><td>54</td></tr>
+<tr><td class="sig">do pspan_make(start: i64, end_off: i64) -&gt; PSpan</td><td>55</td></tr>
+<tr><td class="sig">do pspan_is_valid(sp: PSpan) -&gt; bool</td><td>56</td></tr>
+<tr><td class="sig">do pspan_contains(outer: PSpan, inner: PSpan) -&gt; bool</td><td>57</td></tr>
+<tr><td class="sig">do pspan_from_tok(read tok: TokenView) -&gt; PSpan</td><td>61</td></tr>
+<tr><td class="sig">do pspan_from_toks(read a: TokenView, read b: TokenView) -&gt; PSpan</td><td>62</td></tr>
+<tr><td class="sig">do pspan_merge(a: PSpan, b: PSpan) -&gt; PSpan</td><td>63</td></tr>
+<tr><td class="sig">do pres_make(status: i64, node: i64) -&gt; PResult</td><td>99</td></tr>
+</tbody></table>
+<h2>Configuration &amp; Registration Tables</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do parser_config_default(file_id: i64) -&gt; ParserConfig</td><td>160</td></tr>
+<tr><td class="sig">do p_zero_counters() -&gt; List&lt;i64&gt;</td><td>241</td></tr>
+<tr><td class="sig">do p_empty_tok(eof_kind: i64) -&gt; TokenView</td><td>248</td></tr>
+<tr><td class="sig">do parser_new(cfg: ParserConfig, tokens: List&lt;TokenView&gt;, source: string) -&gt; PParser</td><td>252</td></tr>
+<tr><td class="sig">do p_validate_config(read cfg: ParserConfig) -&gt; bool</td><td>297</td></tr>
+<tr><td class="sig">do parser_lock(edit p: PParser) -&gt; bool</td><td>325</td></tr>
+<tr><td class="sig">do parser_reset(edit p: PParser, tokens: List&lt;TokenView&gt;, source: string)</td><td>331</td></tr>
+<tr><td class="sig">do parser_reset_file(edit p: PParser, file_id: i64, tokens: List&lt;TokenView&gt;, source: string)</td><td>350</td></tr>
+<tr><td class="sig">do p_reg_sync(edit p: PParser, kind: i64) -&gt; bool</td><td>357</td></tr>
+<tr><td class="sig">do p_reg_pair(edit p: PParser, open_k: i64, close_k: i64) -&gt; bool</td><td>366</td></tr>
+<tr><td class="sig">do p_reg_modifier(edit p: PParser, kind: i64, flag_bit: i64, conflict_mask: i64, group_id: i64, order_rank: i64) -&gt; bool</td><td>380</td></tr>
+<tr><td class="sig">do p_reg_prefix(edit p: PParser, kind: i64, handler_id: i64) -&gt; bool</td><td>389</td></tr>
+<tr><td class="sig">do p_reg_infix(edit p: PParser, kind: i64, prec: i64, assoc: i64, handler_id: i64) -&gt; bool</td><td>398</td></tr>
+<tr><td class="sig">do p_reg_postfix(edit p: PParser, kind: i64, prec: i64, handler_id: i64) -&gt; bool</td><td>407</td></tr>
+<tr><td class="sig">do p_reg_primary(edit p: PParser, kind: i64, handler_id: i64) -&gt; bool</td><td>416</td></tr>
+<tr><td class="sig">do p_reg_stmt(edit p: PParser, kind: i64, handler_id: i64) -&gt; bool</td><td>425</td></tr>
+<tr><td class="sig">do p_reg_node_name(edit p: PParser, kind: i64, name: string) -&gt; bool</td><td>434</td></tr>
+<tr><td class="sig">do p_node_name_of(read p: PParser, kind: i64) -&gt; string</td><td>443</td></tr>
+</tbody></table>
+<h2>Diagnostics Bridge (P001..P010 -&gt; DiagStore)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do p_diag(read p: PParser, edit st: DiagStore, code: string, msg: string, sp: PSpan, hint: string)</td><td>457</td></tr>
+<tr><td class="sig">do p_diag_with_open(read p: PParser, edit st: DiagStore, code: string, msg: string, sp: PSpan, read open_tok: TokenView, open_msg: string)</td><td>463</td></tr>
+</tbody></table>
+<h2>Journal, Hoists, Counters &amp; Checkpoint / Rollback</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do p_journal_push(edit p: PParser, kind: i64, val_a: i64, val_b: i64, node: i64)</td><td>477</td></tr>
+<tr><td class="sig">do p_hoist_push(edit p: PParser, node: i64)</td><td>481</td></tr>
+<tr><td class="sig">do p_counter_add(edit p: PParser, slot: i64, delta: i64)</td><td>483</td></tr>
+<tr><td class="sig">do p_begin_spec(edit p: PParser, read st: DiagStore) -&gt; PCheckpoint</td><td>487</td></tr>
+<tr><td class="sig">do p_checkpoint(edit p: PParser, read st: DiagStore) -&gt; PCheckpoint</td><td>514</td></tr>
+<tr><td class="sig">do p_is_top_cp(read p: PParser, read cp: PCheckpoint) -&gt; bool</td><td>518</td></tr>
+<tr><td class="sig">do p_is_speculative(read p: PParser) -&gt; bool</td><td>525</td></tr>
+<tr><td class="sig">do p_commit(edit p: PParser, read cp: PCheckpoint) -&gt; bool</td><td>527</td></tr>
+<tr><td class="sig">do p_rollback(edit p: PParser, edit st: DiagStore, read cp: PCheckpoint) -&gt; bool</td><td>537</td></tr>
+</tbody></table>
+<h2>Virtual Token Stream (splitShiftRight unified across all reads)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do p_eof_tok(read p: PParser) -&gt; TokenView</td><td>603</td></tr>
+<tr><td class="sig">do p_peek_at(read p: PParser, lookahead: i64) -&gt; TokenView</td><td>610</td></tr>
+<tr><td class="sig">do p_peek(read p: PParser) -&gt; TokenView</td><td>623</td></tr>
+<tr><td class="sig">do p_previous(read p: PParser) -&gt; TokenView</td><td>625</td></tr>
+<tr><td class="sig">do p_at_eof(read p: PParser) -&gt; bool</td><td>630</td></tr>
+<tr><td class="sig">do p_advance(edit p: PParser) -&gt; TokenView</td><td>632</td></tr>
+<tr><td class="sig">do p_check(read p: PParser, kind: i64) -&gt; bool</td><td>648</td></tr>
+<tr><td class="sig">do p_check_any(read p: PParser, read kinds: List&lt;i64&gt;) -&gt; bool</td><td>650</td></tr>
+<tr><td class="sig">do p_match(edit p: PParser, kind: i64) -&gt; bool</td><td>661</td></tr>
+<tr><td class="sig">do p_lexeme(read p: PParser, read tok: TokenView) -&gt; string</td><td>666</td></tr>
+</tbody></table>
+<h2>Expectation, Nested Closing, Sync &amp; Angle Lists</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do p_is_sync_kind(read p: PParser, kind: i64) -&gt; bool</td><td>681</td></tr>
+<tr><td class="sig">do p_expect(edit p: PParser, edit st: DiagStore, kind: i64, code: string, msg: string) -&gt; TokenView</td><td>691</td></tr>
+<tr><td class="sig">do p_expect_closing(edit p: PParser, edit st: DiagStore, read open_tok: TokenView, close_kind: i64, mode: i64, msg: string) -&gt; TokenView</td><td>699</td></tr>
+<tr><td class="sig">do p_synchronize(edit p: PParser)</td><td>742</td></tr>
+<tr><td class="sig">do p_skip_until(edit p: PParser, read stops: List&lt;i64&gt;)</td><td>752</td></tr>
+<tr><td class="sig">do p_recover_to_stmt_end(edit p: PParser)</td><td>781</td></tr>
+<tr><td class="sig">do p_expect_terminator(edit p: PParser, edit st: DiagStore, anchor_sp: PSpan, msg: string)</td><td>789</td></tr>
+<tr><td class="sig">do p_consume_angle_close(edit p: PParser, edit st: DiagStore) -&gt; bool</td><td>801</td></tr>
+<tr><td class="sig">do p_can_start_angle_list(read p: PParser, read allowed: List&lt;i64&gt;, read follow: List&lt;i64&gt;) -&gt; bool</td><td>814</td></tr>
+<tr><td class="sig">do p_parse_modifiers(edit p: PParser, edit st: DiagStore) -&gt; ModResult</td><td>860</td></tr>
+</tbody></table>
+<h2>Generic Arena Tree Builder, Validation &amp; Dump</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do p_new_node(edit p: PParser, kind: i64, sp: PSpan) -&gt; i64</td><td>911</td></tr>
+<tr><td class="sig">do p_record_node_undo(edit p: PParser, node: i64)</td><td>927</td></tr>
+<tr><td class="sig">do p_set_span(edit p: PParser, node: i64, sp: PSpan) -&gt; bool</td><td>933</td></tr>
+<tr><td class="sig">do p_set_text(edit p: PParser, node: i64, read tok: TokenView) -&gt; bool</td><td>940</td></tr>
+<tr><td class="sig">do p_set_flags(edit p: PParser, node: i64, flags: i64) -&gt; bool</td><td>948</td></tr>
+<tr><td class="sig">do p_set_field(edit p: PParser, node: i64, slot: i64, val: i64) -&gt; bool</td><td>955</td></tr>
+<tr><td class="sig">do p_add_child(edit p: PParser, parent: i64, child: i64, role: i64) -&gt; bool</td><td>966</td></tr>
+<tr><td class="sig">do p_child_count(read p: PParser, node: i64) -&gt; i64</td><td>998</td></tr>
+<tr><td class="sig">do p_child_at(read p: PParser, node: i64, index: i64) -&gt; i64</td><td>1009</td></tr>
+<tr><td class="sig">do p_find_child(read p: PParser, node: i64, role: i64) -&gt; i64</td><td>1021</td></tr>
+<tr><td class="sig">do p_validate_spans(read p: PParser, root: i64) -&gt; i64</td><td>1031</td></tr>
+<tr><td class="sig">do p_dump_node(read p: PParser, node: i64, indent: i64, edit sb: StringBuilder)</td><td>1069</td></tr>
+<tr><td class="sig">do p_dump_tree(read p: PParser, root: i64) -&gt; string</td><td>1086</td></tr>
+</tbody></table>
+<h2>Rule &amp; Operator Lookup Helpers</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do p_lookup_prefix(read p: PParser, kind: i64) -&gt; i64</td><td>1097</td></tr>
+<tr><td class="sig">do p_lookup_primary(read p: PParser, kind: i64) -&gt; i64</td><td>1104</td></tr>
+<tr><td class="sig">do p_lookup_stmt(read p: PParser, kind: i64) -&gt; i64</td><td>1111</td></tr>
+<tr><td class="sig">do p_lookup_infix_idx(read p: PParser, kind: i64) -&gt; i64</td><td>1118</td></tr>
+<tr><td class="sig">do p_lookup_postfix_idx(read p: PParser, kind: i64) -&gt; i64</td><td>1125</td></tr>
+<tr><td class="sig">do p_infix_rhs_prec(prec: i64, assoc: i64) -&gt; i64</td><td>1132</td></tr>
+<tr><td class="sig">do p_infix_chain_conflict(assoc: i64, cur_prec: i64, next_prec: i64) -&gt; bool</td><td>1139</td></tr>
+<tr><td class="sig">do p_ensure_progress(edit p: PParser, edit st: DiagStore, start_cursor: i64, start_pending: i64, close_kind: i64) -&gt; bool</td><td>1145</td></tr>
+<tr><td class="sig">do p_check_trailing_sep(edit p: PParser, edit st: DiagStore, read sep_tok: TokenView, close_kind: i64) -&gt; bool</td><td>1159</td></tr>
+</tbody></table>
+<p><a href="stdlib.html">All libraries</a></p>
+</main>
+<footer>Stobx: memory safety declared as intent. Reference pages are generated from the shipped source signatures. <a href="llms.txt">llms.txt</a> · <a href="llms-full.txt">llms-full.txt</a></footer>
+<script src="assets/app.js"></script>
+</body>
+</html>

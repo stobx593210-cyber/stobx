@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>std/sys | Stobx</title>
+<meta name="description" content="System toolkit: CLI argument parsing with suggestions, glob matching, atomic writes, processes, terminal detection, locks.">
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="topin">
+<a class="logo" href="index.html">Stob<span>x</span></a>
+<nav><a href="index.html">Home</a><a href="learn.html">Learn</a><a href="language.html">Language</a><a href="intent.html">Intent</a><a href="examples.html">Examples</a><a href="stdlib.html">Stdlib</a><a href="cli.html">CLI & Targets</a><a href="diagnostics.html">Diagnostics</a><a href="internals.html">Internals</a><a href="ai.html">For AI</a><a href="faq.html">FAQ</a></nav>
+</div></header>
+<main>
+<h1>std/sys</h1>
+<p class="lead">System toolkit: CLI argument parsing with suggestions, glob matching, atomic writes, processes, terminal detection, locks.</p>
+<pre><code class="language-stobx">import "src/std/sys.stobx";</code></pre>
+<p class="muted">601 lines · 63 functions · 17 extern C declarations · imports: <code>src/std/result.stobx</code>, <code>src/std/string.stobx</code>, <code>src/std/file.stobx</code></p>
+<h2>Types</h2><ul>
+<li><code>struct ProcStatus</code> <span class="muted small">line 63</span></li>
+</ul>
+<input class="search" id="sigsearch" type="search" placeholder="Filter signatures...">
+<h2>Error Codes &amp; Process Status Decoders</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do syserr_none() -&gt; i64</td><td>40</td></tr>
+<tr><td class="sig">do syserr_not_found() -&gt; i64</td><td>41</td></tr>
+<tr><td class="sig">do syserr_timeout() -&gt; i64</td><td>42</td></tr>
+<tr><td class="sig">do syserr_locked() -&gt; i64</td><td>43</td></tr>
+<tr><td class="sig">do syserr_unknown_flag() -&gt; i64</td><td>44</td></tr>
+<tr><td class="sig">do syserr_missing_value() -&gt; i64</td><td>45</td></tr>
+<tr><td class="sig">do syserr_exec_failed() -&gt; i64</td><td>46</td></tr>
+<tr><td class="sig">do syserr_io() -&gt; i64</td><td>47</td></tr>
+<tr><td class="sig">do syserr_perm() -&gt; i64</td><td>48</td></tr>
+<tr><td class="sig">do syserr_name(code: i64) -&gt; string</td><td>50</td></tr>
+<tr><td class="sig">do proc_decode_status(raw_val: i64) -&gt; ProcStatus</td><td>72</td></tr>
+</tbody></table>
+<h2>Environment Variables (Safe Wrappers)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">raw do env_get_raw(name: string) -&gt; OptionStr</td><td>99</td></tr>
+<tr><td class="sig">do env_get(name: string) -&gt; OptionStr</td><td>110</td></tr>
+<tr><td class="sig">do env_get_or(name: string, fallback: string) -&gt; string</td><td>114</td></tr>
+<tr><td class="sig">do env_has(name: string) -&gt; bool</td><td>121</td></tr>
+<tr><td class="sig">raw do env_set(name: string, val: string) -&gt; ResultBool</td><td>128</td></tr>
+<tr><td class="sig">raw do env_unset(name: string) -&gt; ResultBool</td><td>135</td></tr>
+</tbody></table>
+<h2>Machine Info &amp; OS Cryptographic Randomness (/dev/urandom)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">raw do sys_pid() -&gt; i64</td><td>146</td></tr>
+<tr><td class="sig">raw do sys_ppid() -&gt; i64</td><td>152</td></tr>
+<tr><td class="sig">raw do sys_uid() -&gt; i64</td><td>158</td></tr>
+<tr><td class="sig">raw do sys_euid() -&gt; i64</td><td>164</td></tr>
+<tr><td class="sig">raw do sys_conf_raw(id: i32) -&gt; i64</td><td>172</td></tr>
+<tr><td class="sig">do sys_page_size() -&gt; i64</td><td>178</td></tr>
+<tr><td class="sig">do sys_cpu_count() -&gt; i64</td><td>179</td></tr>
+<tr><td class="sig">do sys_total_ram_mb() -&gt; i64</td><td>181</td></tr>
+<tr><td class="sig">do sys_avail_ram_mb() -&gt; i64</td><td>188</td></tr>
+<tr><td class="sig">do sys_random_u64() -&gt; ResultI64</td><td>196</td></tr>
+</tbody></table>
+<h2>Terminal Detection &amp; Auto-Disabling ANSI Colors</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">raw do term_isatty_fd(fd: i32) -&gt; bool</td><td>221</td></tr>
+<tr><td class="sig">do term_stdin_is_tty() -&gt; bool</td><td>227</td></tr>
+<tr><td class="sig">do term_is_tty() -&gt; bool</td><td>228</td></tr>
+<tr><td class="sig">do term_stderr_is_tty() -&gt; bool</td><td>229</td></tr>
+<tr><td class="sig">do term_color_enabled() -&gt; bool</td><td>231</td></tr>
+<tr><td class="sig">do term_ansi(code: string) -&gt; string</td><td>239</td></tr>
+<tr><td class="sig">do term_green(text: string) -&gt; string</td><td>244</td></tr>
+<tr><td class="sig">do term_red(text: string) -&gt; string</td><td>255</td></tr>
+<tr><td class="sig">do term_cyan(text: string) -&gt; string</td><td>266</td></tr>
+</tbody></table>
+<h2>Real Processes (stdin feed, separate stdout/stderr, timeout)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">raw do proc_run_raw(cmd: string) -&gt; i64</td><td>281</td></tr>
+<tr><td class="sig">do proc_run(cmd: string) -&gt; ProcStatus</td><td>287</td></tr>
+<tr><td class="sig">do shell_quote(path: string) -&gt; string</td><td>291</td></tr>
+<tr><td class="sig">do proc_run_capture(cmd: string, out_path: string, err_path: string) -&gt; ProcStatus</td><td>309</td></tr>
+<tr><td class="sig">do proc_run_with_stdin(cmd: string, stdin_path: string, out_path: string, err_path: string) -&gt; ProcStatus</td><td>319</td></tr>
+<tr><td class="sig">do proc_run_timeout(cmd: string, timeout_sec: i64) -&gt; ProcStatus</td><td>331</td></tr>
+</tbody></table>
+<h2>Permissions, Links, Temp Files, Atomic Write, Parent Search &amp; Glob</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">raw do fs_chmod(path: string, mode: i32) -&gt; ResultBool</td><td>346</td></tr>
+<tr><td class="sig">raw do fs_symlink(target: string, linkpath: string) -&gt; ResultBool</td><td>353</td></tr>
+<tr><td class="sig">raw do fs_hardlink(oldpath: string, newpath: string) -&gt; ResultBool</td><td>360</td></tr>
+<tr><td class="sig">raw do fs_unlink(path: string) -&gt; ResultBool</td><td>367</td></tr>
+<tr><td class="sig">do fs_temp_path(prefix: string) -&gt; string</td><td>374</td></tr>
+<tr><td class="sig">do fs_write_atomic(path: string, content: string) -&gt; ResultI64</td><td>386</td></tr>
+<tr><td class="sig">do fs_find_up(start_dir: string, target_name: string, max_levels: i64) -&gt; OptionStr</td><td>406</td></tr>
+<tr><td class="sig">do glob_match_at(pat: string, pi: i64, txt: string, ti: i64) -&gt; bool</td><td>433</td></tr>
+<tr><td class="sig">do glob_match(pattern: string, text: string) -&gt; bool</td><td>479</td></tr>
+</tbody></table>
+<h2>Exclusive Lockfile with Timeout (prevents parallel build races!)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">raw do sys_sleep_ms_raw(ms: i64)</td><td>487</td></tr>
+<tr><td class="sig">do lock_is_held(lock_path: string) -&gt; bool</td><td>492</td></tr>
+<tr><td class="sig">raw do lock_try_acquire(lock_path: string) -&gt; ResultBool</td><td>496</td></tr>
+<tr><td class="sig">do lock_acquire_timeout_ms(lock_path: string, timeout_ms: i64) -&gt; ResultBool</td><td>509</td></tr>
+<tr><td class="sig">do lock_release(lock_path: string) -&gt; ResultBool</td><td>522</td></tr>
+</tbody></table>
+<h2>Levenshtein Edit Distance &amp; CLI Suggestion Helper</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do str_edit_distance(a: string, b: string) -&gt; i64</td><td>531</td></tr>
+<tr><td class="sig">do arg_is_flag(tok: string) -&gt; bool</td><td>565</td></tr>
+<tr><td class="sig">do arg_is_long_flag(tok: string) -&gt; bool</td><td>569</td></tr>
+<tr><td class="sig">do arg_is_sentinel(tok: string) -&gt; bool</td><td>573</td></tr>
+<tr><td class="sig">do arg_is_short_group(tok: string) -&gt; bool</td><td>577</td></tr>
+<tr><td class="sig">do arg_suggest_closest(unknown: string, c1: string, c2: string, c3: string) -&gt; string</td><td>581</td></tr>
+<tr><td class="sig">do arg_help_line(short_f: string, long_f: string, desc: string) -&gt; string</td><td>593</td></tr>
+</tbody></table>
+<h2>Extern C declarations</h2><p class="muted">Private FFI surface. Calls go through <code>raw do</code> wrappers; the public API above is safe.</p>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">extern do getenv(name: string) -&gt; string</td><td>18</td></tr>
+<tr><td class="sig">extern do setenv(name: string, val: string, overwrite: i32) -&gt; i32</td><td>19</td></tr>
+<tr><td class="sig">extern do unsetenv(name: string) -&gt; i32</td><td>20</td></tr>
+<tr><td class="sig">extern do system(cmd: string) -&gt; i32</td><td>21</td></tr>
+<tr><td class="sig">extern do isatty(fd: i32) -&gt; i32</td><td>22</td></tr>
+<tr><td class="sig">extern do getpid() -&gt; i32</td><td>23</td></tr>
+<tr><td class="sig">extern do getppid() -&gt; i32</td><td>24</td></tr>
+<tr><td class="sig">extern do getuid() -&gt; i32</td><td>25</td></tr>
+<tr><td class="sig">extern do geteuid() -&gt; i32</td><td>26</td></tr>
+<tr><td class="sig">extern do sysconf(name: i32) -&gt; i64</td><td>27</td></tr>
+<tr><td class="sig">extern do chmod(path: string, mode: i32) -&gt; i32</td><td>28</td></tr>
+<tr><td class="sig">extern do symlink(target: string, linkpath: string) -&gt; i32</td><td>29</td></tr>
+<tr><td class="sig">extern do link(oldpath: string, newpath: string) -&gt; i32</td><td>30</td></tr>
+<tr><td class="sig">extern do unlink(path: string) -&gt; i32</td><td>31</td></tr>
+<tr><td class="sig">extern do open(path: string, flags: i32, mode: i32) -&gt; i32</td><td>32</td></tr>
+<tr><td class="sig">extern do close(fd: i32) -&gt; i32</td><td>33</td></tr>
+<tr><td class="sig">extern do usleep(usec: i32) -&gt; i32</td><td>34</td></tr>
+</tbody></table>
+<p><a href="stdlib.html">All libraries</a></p>
+</main>
+<footer>Stobx: memory safety declared as intent. Reference pages are generated from the shipped source signatures. <a href="llms.txt">llms.txt</a> · <a href="llms-full.txt">llms-full.txt</a></footer>
+<script src="assets/app.js"></script>
+</body>
+</html>

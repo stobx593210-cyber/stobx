@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>std/math | Stobx</title>
+<meta name="description" content="Full math library with zero libm: constants, integer and float cores, trig, curves, geometry, complex numbers, matrices, statistics.">
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="topin">
+<a class="logo" href="index.html">Stob<span>x</span></a>
+<nav><a href="index.html">Home</a><a href="learn.html">Learn</a><a href="language.html">Language</a><a href="intent.html">Intent</a><a href="examples.html">Examples</a><a href="stdlib.html">Stdlib</a><a href="cli.html">CLI & Targets</a><a href="diagnostics.html">Diagnostics</a><a href="internals.html">Internals</a><a href="ai.html">For AI</a><a href="faq.html">FAQ</a></nav>
+</div></header>
+<main>
+<h1>std/math</h1>
+<p class="lead">Full math library with zero libm: constants, integer and float cores, trig, curves, geometry, complex numbers, matrices, statistics.</p>
+<pre><code class="language-stobx">import "src/std/math.stobx";</code></pre>
+<p class="muted">665 lines · 155 functions</p>
+<h2>Types</h2><ul>
+<li><code>struct Complex</code> <span class="muted small">line 578</span></li>
+<li><code>struct Mat2</code> <span class="muted small">line 597</span></li>
+</ul>
+<input class="search" id="sigsearch" type="search" placeholder="Filter signatures...">
+<h2>Constants</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do math_pi() -&gt; f64</td><td>13</td></tr>
+<tr><td class="sig">do math_tau() -&gt; f64</td><td>14</td></tr>
+<tr><td class="sig">do math_half_pi() -&gt; f64</td><td>15</td></tr>
+<tr><td class="sig">do math_quarter_pi() -&gt; f64</td><td>16</td></tr>
+<tr><td class="sig">do math_e() -&gt; f64</td><td>17</td></tr>
+<tr><td class="sig">do math_sqrt2() -&gt; f64</td><td>18</td></tr>
+<tr><td class="sig">do math_sqrt3() -&gt; f64</td><td>19</td></tr>
+<tr><td class="sig">do math_ln2() -&gt; f64</td><td>20</td></tr>
+<tr><td class="sig">do math_ln10() -&gt; f64</td><td>21</td></tr>
+<tr><td class="sig">do math_phi() -&gt; f64</td><td>22</td></tr>
+<tr><td class="sig">do math_deg2rad() -&gt; f64</td><td>23</td></tr>
+<tr><td class="sig">do math_rad2deg() -&gt; f64</td><td>24</td></tr>
+<tr><td class="sig">do math_eps() -&gt; f64</td><td>25</td></tr>
+</tbody></table>
+<h2>Integer Core</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do abs_i64(auto x: i64) -&gt; i64</td><td>28</td></tr>
+<tr><td class="sig">do abs_i32(auto x: i32) -&gt; i32</td><td>29</td></tr>
+<tr><td class="sig">do min_i64(auto a: i64, auto b: i64) -&gt; i64</td><td>30</td></tr>
+<tr><td class="sig">do max_i64(auto a: i64, auto b: i64) -&gt; i64</td><td>31</td></tr>
+<tr><td class="sig">do min3_i64(auto a: i64, auto b: i64, auto c: i64) -&gt; i64</td><td>32</td></tr>
+<tr><td class="sig">do max3_i64(auto a: i64, auto b: i64, auto c: i64) -&gt; i64</td><td>33</td></tr>
+<tr><td class="sig">do min_i32(auto a: i32, auto b: i32) -&gt; i32</td><td>34</td></tr>
+<tr><td class="sig">do max_i32(auto a: i32, auto b: i32) -&gt; i32</td><td>35</td></tr>
+<tr><td class="sig">do clamp_i64(auto v: i64, auto lo: i64, auto hi: i64) -&gt; i64</td><td>36</td></tr>
+<tr><td class="sig">do clamp_i32(auto v: i32, auto lo: i32, auto hi: i32) -&gt; i32</td><td>41</td></tr>
+<tr><td class="sig">do sign_i64(auto x: i64) -&gt; i64</td><td>46</td></tr>
+<tr><td class="sig">do midpoint_i64(auto a: i64, auto b: i64) -&gt; i64</td><td>51</td></tr>
+<tr><td class="sig">do is_even(auto x: i64) -&gt; bool</td><td>52</td></tr>
+<tr><td class="sig">do is_odd(auto x: i64) -&gt; bool</td><td>53</td></tr>
+<tr><td class="sig">do in_range_i64(auto v: i64, auto lo: i64, auto hi: i64) -&gt; bool</td><td>54</td></tr>
+<tr><td class="sig">do wrap_i64(auto v: i64, auto lo: i64, auto hi: i64) -&gt; i64</td><td>55</td></tr>
+<tr><td class="sig">do ping_pong_i64(auto t: i64, auto length: i64) -&gt; i64</td><td>62</td></tr>
+<tr><td class="sig">do is_power_of_two(auto n: i64) -&gt; bool</td><td>68</td></tr>
+<tr><td class="sig">do next_power_of_two(auto n: i64) -&gt; i64</td><td>77</td></tr>
+<tr><td class="sig">do prev_power_of_two(auto n: i64) -&gt; i64</td><td>83</td></tr>
+</tbody></table>
+<h2>Number Theory &amp; Combinatorics</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do pow_i64(auto base: i64, auto exp: i64) -&gt; i64</td><td>91</td></tr>
+<tr><td class="sig">do pow_mod_i64(auto base: i64, auto exp: i64, auto mod_v: i64) -&gt; i64</td><td>103</td></tr>
+<tr><td class="sig">do isqrt_i64(auto n: i64) -&gt; i64</td><td>117</td></tr>
+<tr><td class="sig">do icbrt_i64(auto n: i64) -&gt; i64</td><td>124</td></tr>
+<tr><td class="sig">do gcd_i64(auto a: i64, auto b: i64) -&gt; i64</td><td>132</td></tr>
+<tr><td class="sig">do lcm_i64(auto a: i64, auto b: i64) -&gt; i64</td><td>138</td></tr>
+<tr><td class="sig">do is_coprime(auto a: i64, auto b: i64) -&gt; bool</td><td>142</td></tr>
+<tr><td class="sig">do is_prime(auto n: i64) -&gt; bool</td><td>143</td></tr>
+<tr><td class="sig">do next_prime(auto n: i64) -&gt; i64</td><td>154</td></tr>
+<tr><td class="sig">do nth_prime(auto n: i64) -&gt; i64</td><td>160</td></tr>
+<tr><td class="sig">do count_divisors(auto n: i64) -&gt; i64</td><td>170</td></tr>
+<tr><td class="sig">do sum_divisors(auto n: i64) -&gt; i64</td><td>183</td></tr>
+<tr><td class="sig">do is_perfect_num(auto n: i64) -&gt; bool</td><td>198</td></tr>
+<tr><td class="sig">do factorial_i64(auto n: i64) -&gt; i64</td><td>202</td></tr>
+<tr><td class="sig">do fib_i64(auto n: i64) -&gt; i64</td><td>209</td></tr>
+<tr><td class="sig">do n_choose_k(auto n: i64, auto k: i64) -&gt; i64</td><td>218</td></tr>
+<tr><td class="sig">do n_perm_k(auto n: i64, auto k: i64) -&gt; i64</td><td>227</td></tr>
+<tr><td class="sig">do catalan_i64(auto n: i64) -&gt; i64</td><td>234</td></tr>
+<tr><td class="sig">do sum_1_to_n(auto n: i64) -&gt; i64</td><td>238</td></tr>
+<tr><td class="sig">do sum_sq_1_to_n(auto n: i64) -&gt; i64</td><td>239</td></tr>
+<tr><td class="sig">do digit_count(auto n: i64) -&gt; i64</td><td>240</td></tr>
+<tr><td class="sig">do digit_sum(auto n: i64) -&gt; i64</td><td>247</td></tr>
+<tr><td class="sig">do reverse_digits(auto n: i64) -&gt; i64</td><td>253</td></tr>
+<tr><td class="sig">do is_palindrome_num(auto n: i64) -&gt; bool</td><td>261</td></tr>
+<tr><td class="sig">do collatz_steps(auto n: i64) -&gt; i64</td><td>265</td></tr>
+</tbody></table>
+<h2>Floating-Point Core (zero libm)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do abs_f64(auto x: f64) -&gt; f64</td><td>277</td></tr>
+<tr><td class="sig">do min_f64(auto a: f64, auto b: f64) -&gt; f64</td><td>278</td></tr>
+<tr><td class="sig">do max_f64(auto a: f64, auto b: f64) -&gt; f64</td><td>279</td></tr>
+<tr><td class="sig">do min3_f64(auto a: f64, auto b: f64, auto c: f64) -&gt; f64</td><td>280</td></tr>
+<tr><td class="sig">do max3_f64(auto a: f64, auto b: f64, auto c: f64) -&gt; f64</td><td>281</td></tr>
+<tr><td class="sig">do clamp_f64(auto v: f64, auto lo: f64, auto hi: f64) -&gt; f64</td><td>282</td></tr>
+<tr><td class="sig">do sign_f64(auto x: f64) -&gt; f64</td><td>287</td></tr>
+<tr><td class="sig">do approx_eq_f64(auto a: f64, auto b: f64, auto eps: f64) -&gt; bool</td><td>292</td></tr>
+<tr><td class="sig">do trunc_f64(auto x: f64) -&gt; f64</td><td>293</td></tr>
+<tr><td class="sig">do floor_f64(auto x: f64) -&gt; f64</td><td>294</td></tr>
+<tr><td class="sig">do ceil_f64(auto x: f64) -&gt; f64</td><td>299</td></tr>
+<tr><td class="sig">do round_f64(auto x: f64) -&gt; f64</td><td>304</td></tr>
+<tr><td class="sig">do frac_f64(auto x: f64) -&gt; f64</td><td>308</td></tr>
+<tr><td class="sig">do mod_f64(auto x: f64, auto y: f64) -&gt; f64</td><td>309</td></tr>
+<tr><td class="sig">do wrap_f64(auto x: f64, auto lo: f64, auto hi: f64) -&gt; f64</td><td>313</td></tr>
+<tr><td class="sig">do ping_pong_f64(auto t: f64, auto length: f64) -&gt; f64</td><td>318</td></tr>
+<tr><td class="sig">do deg_to_rad(auto d: f64) -&gt; f64</td><td>324</td></tr>
+<tr><td class="sig">do rad_to_deg(auto r: f64) -&gt; f64</td><td>325</td></tr>
+<tr><td class="sig">do deg_wrap_360(auto d: f64) -&gt; f64</td><td>326</td></tr>
+<tr><td class="sig">do deg_wrap_180(auto d: f64) -&gt; f64</td><td>327</td></tr>
+<tr><td class="sig">do deg_delta(auto from_d: f64, auto to_d: f64) -&gt; f64</td><td>328</td></tr>
+<tr><td class="sig">do pow_int_f64(auto base: f64, auto exp: i64) -&gt; f64</td><td>330</td></tr>
+<tr><td class="sig">do sqrt_f64(auto x: f64) -&gt; f64</td><td>344</td></tr>
+<tr><td class="sig">do inv_sqrt_f64(auto x: f64) -&gt; f64</td><td>352</td></tr>
+<tr><td class="sig">do cbrt_f64(auto x: f64) -&gt; f64</td><td>356</td></tr>
+<tr><td class="sig">do hypot_f64(auto a: f64, auto b: f64) -&gt; f64</td><td>367</td></tr>
+<tr><td class="sig">do exp_f64(auto x: f64) -&gt; f64</td><td>368</td></tr>
+<tr><td class="sig">do ln_f64(auto x: f64) -&gt; f64</td><td>375</td></tr>
+<tr><td class="sig">do log2_f64(auto x: f64) -&gt; f64</td><td>388</td></tr>
+<tr><td class="sig">do log10_f64(auto x: f64) -&gt; f64</td><td>389</td></tr>
+<tr><td class="sig">do exp2_f64(auto x: f64) -&gt; f64</td><td>390</td></tr>
+<tr><td class="sig">do pow_f64(auto base: f64, auto exp: f64) -&gt; f64</td><td>391</td></tr>
+</tbody></table>
+<h2>Trig &amp; Hyperbolic</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do sin_f64(auto x: f64) -&gt; f64</td><td>397</td></tr>
+<tr><td class="sig">do cos_f64(auto x: f64) -&gt; f64</td><td>412</td></tr>
+<tr><td class="sig">do tan_f64(auto x: f64) -&gt; f64</td><td>413</td></tr>
+<tr><td class="sig">do cot_f64(auto x: f64) -&gt; f64</td><td>418</td></tr>
+<tr><td class="sig">do sec_f64(auto x: f64) -&gt; f64</td><td>423</td></tr>
+<tr><td class="sig">do csc_f64(auto x: f64) -&gt; f64</td><td>428</td></tr>
+<tr><td class="sig">do atan_f64(auto x: f64) -&gt; f64</td><td>433</td></tr>
+<tr><td class="sig">do atan2_f64(auto y: f64, auto x: f64) -&gt; f64</td><td>454</td></tr>
+<tr><td class="sig">do asin_f64(auto x: f64) -&gt; f64</td><td>463</td></tr>
+<tr><td class="sig">do acos_f64(auto x: f64) -&gt; f64</td><td>467</td></tr>
+<tr><td class="sig">do sinh_f64(auto x: f64) -&gt; f64</td><td>468</td></tr>
+<tr><td class="sig">do cosh_f64(auto x: f64) -&gt; f64</td><td>469</td></tr>
+<tr><td class="sig">do tanh_f64(auto x: f64) -&gt; f64</td><td>470</td></tr>
+</tbody></table>
+<h2>Curves, Bezier &amp; Easing</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do lerp_i64(auto a: i64, auto b: i64, auto t: i64, auto scale: i64) -&gt; i64</td><td>477</td></tr>
+<tr><td class="sig">do remap_i64(auto v: i64, auto in_lo: i64, auto in_hi: i64, auto out_lo: i64, auto out_hi: i64) -&gt; i64</td><td>481</td></tr>
+<tr><td class="sig">do move_toward_i64(auto cur: i64, auto target: i64, auto max_step: i64) -&gt; i64</td><td>486</td></tr>
+<tr><td class="sig">do lerp_f64(auto a: f64, auto b: f64, auto t: f64) -&gt; f64</td><td>492</td></tr>
+<tr><td class="sig">do inv_lerp_f64(auto a: f64, auto b: f64, auto v: f64) -&gt; f64</td><td>493</td></tr>
+<tr><td class="sig">do remap_f64(auto v: f64, auto in_lo: f64, auto in_hi: f64, auto out_lo: f64, auto out_hi: f64) -&gt; f64</td><td>497</td></tr>
+<tr><td class="sig">do smoothstep_f64(auto e0: f64, auto e1: f64, auto x: f64) -&gt; f64</td><td>500</td></tr>
+<tr><td class="sig">do smootherstep_f64(auto e0: f64, auto e1: f64, auto x: f64) -&gt; f64</td><td>504</td></tr>
+<tr><td class="sig">do bezier_quad_f64(auto p0: f64, auto p1: f64, auto p2: f64, auto t: f64) -&gt; f64</td><td>508</td></tr>
+<tr><td class="sig">do bezier_cubic_f64(auto p0: f64, auto p1: f64, auto p2: f64, auto p3: f64, auto t: f64) -&gt; f64</td><td>512</td></tr>
+<tr><td class="sig">do ease_in_quad(auto t: f64) -&gt; f64</td><td>516</td></tr>
+<tr><td class="sig">do ease_out_quad(auto t: f64) -&gt; f64</td><td>517</td></tr>
+<tr><td class="sig">do ease_in_out_quad(auto t: f64) -&gt; f64</td><td>518</td></tr>
+<tr><td class="sig">do ease_in_cubic(auto t: f64) -&gt; f64</td><td>523</td></tr>
+<tr><td class="sig">do ease_out_cubic(auto t: f64) -&gt; f64</td><td>524</td></tr>
+<tr><td class="sig">do ease_in_out_cubic(auto t: f64) -&gt; f64</td><td>525</td></tr>
+<tr><td class="sig">do ease_in_sine(auto t: f64) -&gt; f64</td><td>530</td></tr>
+<tr><td class="sig">do ease_out_sine(auto t: f64) -&gt; f64</td><td>531</td></tr>
+<tr><td class="sig">do ease_in_out_sine(auto t: f64) -&gt; f64</td><td>532</td></tr>
+<tr><td class="sig">do ease_out_back(auto t: f64) -&gt; f64</td><td>533</td></tr>
+<tr><td class="sig">do ease_out_bounce(auto t: f64) -&gt; f64</td><td>538</td></tr>
+</tbody></table>
+<h2>Distances &amp; Geometry</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do dist_manhattan(auto x1: i64, auto y1: i64, auto x2: i64, auto y2: i64) -&gt; i64</td><td>549</td></tr>
+<tr><td class="sig">do dist_chebyshev(auto x1: i64, auto y1: i64, auto x2: i64, auto y2: i64) -&gt; i64</td><td>552</td></tr>
+<tr><td class="sig">do dist_sq_2d(auto x1: i64, auto y1: i64, auto x2: i64, auto y2: i64) -&gt; i64</td><td>555</td></tr>
+<tr><td class="sig">do dist_2d_int(auto x1: i64, auto y1: i64, auto x2: i64, auto y2: i64) -&gt; i64</td><td>560</td></tr>
+<tr><td class="sig">do dist_2d_f64(auto x1: f64, auto y1: f64, auto x2: f64, auto y2: f64) -&gt; f64</td><td>563</td></tr>
+<tr><td class="sig">do dist_3d_f64(auto x1: f64, auto y1: f64, auto z1: f64, auto x2: f64, auto y2: f64, auto z2: f64) -&gt; f64</td><td>566</td></tr>
+<tr><td class="sig">do circle_area(auto r: f64) -&gt; f64</td><td>572</td></tr>
+<tr><td class="sig">do circle_circum(auto r: f64) -&gt; f64</td><td>573</td></tr>
+<tr><td class="sig">do sphere_vol(auto r: f64) -&gt; f64</td><td>574</td></tr>
+<tr><td class="sig">do sphere_area(auto r: f64) -&gt; f64</td><td>575</td></tr>
+</tbody></table>
+<h2>Complex Numbers</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do complex(auto re: f64, auto im: f64) -&gt; Complex</td><td>582</td></tr>
+<tr><td class="sig">do complex_add(read a: Complex, read b: Complex) -&gt; Complex</td><td>583</td></tr>
+<tr><td class="sig">do complex_sub(read a: Complex, read b: Complex) -&gt; Complex</td><td>586</td></tr>
+<tr><td class="sig">do complex_mul(read a: Complex, read b: Complex) -&gt; Complex</td><td>589</td></tr>
+<tr><td class="sig">do complex_conj(read a: Complex) -&gt; Complex</td><td>592</td></tr>
+<tr><td class="sig">do complex_mag_sq(read a: Complex) -&gt; f64</td><td>593</td></tr>
+<tr><td class="sig">do complex_mag(read a: Complex) -&gt; f64</td><td>594</td></tr>
+</tbody></table>
+<h2>2x2 Matrix (Mat2)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do mat2(auto m00: f64, auto m01: f64, auto m10: f64, auto m11: f64) -&gt; Mat2</td><td>601</td></tr>
+<tr><td class="sig">do mat2_identity() -&gt; Mat2</td><td>604</td></tr>
+<tr><td class="sig">do mat2_det(read m: Mat2) -&gt; f64</td><td>605</td></tr>
+<tr><td class="sig">do mat2_trace(read m: Mat2) -&gt; f64</td><td>606</td></tr>
+<tr><td class="sig">do mat2_add(read a: Mat2, read b: Mat2) -&gt; Mat2</td><td>607</td></tr>
+<tr><td class="sig">do mat2_scale(read m: Mat2, auto s: f64) -&gt; Mat2</td><td>610</td></tr>
+<tr><td class="sig">do mat2_transpose(read m: Mat2) -&gt; Mat2</td><td>613</td></tr>
+<tr><td class="sig">do mat2_mul(read a: Mat2, read b: Mat2) -&gt; Mat2</td><td>616</td></tr>
+</tbody></table>
+<h2>Statistics (Intent 'read')</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do stat_sum_i64(read v: List&lt;i64&gt;) -&gt; i64</td><td>626</td></tr>
+<tr><td class="sig">do stat_mean_f64(read v: List&lt;f64&gt;) -&gt; f64</td><td>632</td></tr>
+<tr><td class="sig">do stat_var_f64(read v: List&lt;f64&gt;) -&gt; f64</td><td>640</td></tr>
+<tr><td class="sig">do stat_std_f64(read v: List&lt;f64&gt;) -&gt; f64</td><td>653</td></tr>
+<tr><td class="sig">do stat_min_f64(read v: List&lt;f64&gt;) -&gt; f64</td><td>654</td></tr>
+<tr><td class="sig">do stat_max_f64(read v: List&lt;f64&gt;) -&gt; f64</td><td>660</td></tr>
+</tbody></table>
+<p><a href="stdlib.html">All libraries</a></p>
+</main>
+<footer>Stobx: memory safety declared as intent. Reference pages are generated from the shipped source signatures. <a href="llms.txt">llms.txt</a> · <a href="llms-full.txt">llms-full.txt</a></footer>
+<script src="assets/app.js"></script>
+</body>
+</html>

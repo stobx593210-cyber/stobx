@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>std/string | Stobx</title>
+<meta name="description" content="Production strings: UTF-8 validation and codepoint slicing, O(N) StringBuilder, search, replace, escape, strict parsing, hex and hashing.">
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="topin">
+<a class="logo" href="index.html">Stob<span>x</span></a>
+<nav><a href="index.html">Home</a><a href="learn.html">Learn</a><a href="language.html">Language</a><a href="intent.html">Intent</a><a href="examples.html">Examples</a><a href="stdlib.html">Stdlib</a><a href="cli.html">CLI & Targets</a><a href="diagnostics.html">Diagnostics</a><a href="internals.html">Internals</a><a href="ai.html">For AI</a><a href="faq.html">FAQ</a></nav>
+</div></header>
+<main>
+<h1>std/string</h1>
+<p class="lead">Production strings: UTF-8 validation and codepoint slicing, O(N) StringBuilder, search, replace, escape, strict parsing, hex and hashing.</p>
+<pre><code class="language-stobx">import "src/std/string.stobx";</code></pre>
+<p class="muted">1,136 lines · 105 functions · imports: <code>src/std/result.stobx</code></p>
+<h2>Types</h2><ul>
+<li><code>struct StringBuilder</code> <span class="muted small">line 824</span></li>
+</ul>
+<input class="search" id="sigsearch" type="search" placeholder="Filter signatures...">
+<h2>Error Codes</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do serr_none() -&gt; i64</td><td>21</td></tr>
+<tr><td class="sig">do serr_empty() -&gt; i64</td><td>22</td></tr>
+<tr><td class="sig">do serr_bounds() -&gt; i64</td><td>23</td></tr>
+<tr><td class="sig">do serr_nul_byte() -&gt; i64</td><td>24</td></tr>
+<tr><td class="sig">do serr_invalid_utf8() -&gt; i64</td><td>25</td></tr>
+<tr><td class="sig">do serr_not_number() -&gt; i64</td><td>26</td></tr>
+<tr><td class="sig">do serr_overflow() -&gt; i64</td><td>27</td></tr>
+<tr><td class="sig">do serr_not_bool() -&gt; i64</td><td>28</td></tr>
+<tr><td class="sig">do serr_not_hex() -&gt; i64</td><td>29</td></tr>
+<tr><td class="sig">do serr_not_found() -&gt; i64</td><td>30</td></tr>
+<tr><td class="sig">do serr_bad_escape() -&gt; i64</td><td>31</td></tr>
+<tr><td class="sig">do serr_invalid_arg() -&gt; i64</td><td>32</td></tr>
+<tr><td class="sig">do serr_name(code: i64) -&gt; string</td><td>34</td></tr>
+<tr><td class="sig">do str_res_i64_status(r: ResultI64) -&gt; string</td><td>50</td></tr>
+<tr><td class="sig">do str_res_f64_status(r: ResultF64) -&gt; string</td><td>57</td></tr>
+<tr><td class="sig">do str_res_status(r: ResultStr) -&gt; string</td><td>64</td></tr>
+</tbody></table>
+<h2>Character Classification Helpers</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do ch_is_space(b: i64) -&gt; bool</td><td>75</td></tr>
+<tr><td class="sig">do ch_is_digit(b: i64) -&gt; bool</td><td>82</td></tr>
+<tr><td class="sig">do ch_is_upper(b: i64) -&gt; bool</td><td>83</td></tr>
+<tr><td class="sig">do ch_is_lower(b: i64) -&gt; bool</td><td>84</td></tr>
+<tr><td class="sig">do ch_is_alpha(b: i64) -&gt; bool</td><td>85</td></tr>
+<tr><td class="sig">do ch_is_alnum(b: i64) -&gt; bool</td><td>86</td></tr>
+<tr><td class="sig">do ch_is_ascii(b: i64) -&gt; bool</td><td>87</td></tr>
+<tr><td class="sig">do ch_is_hex(b: i64) -&gt; bool</td><td>89</td></tr>
+<tr><td class="sig">do ch_hex_val(b: i64) -&gt; i64</td><td>96</td></tr>
+<tr><td class="sig">do ch_to_hex_lower(d: i64) -&gt; i64</td><td>103</td></tr>
+<tr><td class="sig">do ch_to_lower(b: i64) -&gt; i64</td><td>109</td></tr>
+<tr><td class="sig">do ch_to_upper(b: i64) -&gt; i64</td><td>114</td></tr>
+<tr><td class="sig">do ch_is_ident_start(b: i64) -&gt; bool</td><td>119</td></tr>
+<tr><td class="sig">do ch_is_ident_cont(b: i64) -&gt; bool</td><td>123</td></tr>
+</tbody></table>
+<h2>Gates &amp; Conversions (string &lt;-&gt; List&lt;i64&gt; bytes)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do s_len(s: string) -&gt; i64</td><td>131</td></tr>
+<tr><td class="sig">do s_is_empty(s: string) -&gt; bool</td><td>135</td></tr>
+<tr><td class="sig">do s_is_blank(s: string) -&gt; bool</td><td>139</td></tr>
+<tr><td class="sig">do s_first_byte(s: string) -&gt; OptionI64</td><td>149</td></tr>
+<tr><td class="sig">do s_last_byte(s: string) -&gt; OptionI64</td><td>154</td></tr>
+<tr><td class="sig">do s_to_bytes(s: string, edit out: List&lt;i64&gt;) -&gt; i64</td><td>160</td></tr>
+<tr><td class="sig">do s_from_bytes(read buf: List&lt;i64&gt;) -&gt; string</td><td>170</td></tr>
+<tr><td class="sig">do s_from_bytes_checked(read buf: List&lt;i64&gt;) -&gt; ResultStr</td><td>174</td></tr>
+<tr><td class="sig">do s_clone(s: string) -&gt; string</td><td>185</td></tr>
+</tbody></table>
+<h2>Comparisons, Predicates &amp; Hashing (FNV-1a, DJB2, SDBM)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do s_eq(a: string, b: string) -&gt; bool</td><td>195</td></tr>
+<tr><td class="sig">do s_eq_ignore_case(a: string, b: string) -&gt; bool</td><td>207</td></tr>
+<tr><td class="sig">do s_cmp(a: string, b: string) -&gt; Ordering</td><td>221</td></tr>
+<tr><td class="sig">do s_starts_with(s: string, prefix: string) -&gt; bool</td><td>239</td></tr>
+<tr><td class="sig">do s_ends_with(s: string, suffix: string) -&gt; bool</td><td>250</td></tr>
+<tr><td class="sig">do s_hash_fnv1a(s: string) -&gt; i64</td><td>263</td></tr>
+<tr><td class="sig">do s_hash_djb2(s: string) -&gt; i64</td><td>276</td></tr>
+<tr><td class="sig">do s_hash_sdbm(s: string) -&gt; i64</td><td>288</td></tr>
+</tbody></table>
+<h2>Search (returns OptionI64 — never magic -1!)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do s_find_byte(s: string, target: i64) -&gt; OptionI64</td><td>304</td></tr>
+<tr><td class="sig">do s_rfind_byte(s: string, target: i64) -&gt; OptionI64</td><td>314</td></tr>
+<tr><td class="sig">do s_find(s: string, needle: string) -&gt; OptionI64</td><td>323</td></tr>
+<tr><td class="sig">do s_rfind(s: string, needle: string) -&gt; OptionI64</td><td>346</td></tr>
+<tr><td class="sig">do s_contains_byte(s: string, target: i64) -&gt; bool</td><td>368</td></tr>
+<tr><td class="sig">do s_contains(s: string, needle: string) -&gt; bool</td><td>372</td></tr>
+<tr><td class="sig">do s_count_byte(s: string, target: i64) -&gt; i64</td><td>376</td></tr>
+<tr><td class="sig">do s_count(s: string, needle: string) -&gt; i64</td><td>387</td></tr>
+</tbody></table>
+<h2>Slicing, Trimming, Padding, Repeat &amp; Reverse</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do s_slice(s: string, start: i64, length: i64) -&gt; ResultStr</td><td>418</td></tr>
+<tr><td class="sig">do s_take(s: string, count: i64) -&gt; string</td><td>432</td></tr>
+<tr><td class="sig">do s_take_last(s: string, count: i64) -&gt; string</td><td>446</td></tr>
+<tr><td class="sig">do s_trim_start(s: string) -&gt; string</td><td>461</td></tr>
+<tr><td class="sig">do s_trim_end(s: string) -&gt; string</td><td>473</td></tr>
+<tr><td class="sig">do s_trim(s: string) -&gt; string</td><td>485</td></tr>
+<tr><td class="sig">do s_pad_left(s: string, width: i64, fill_byte: i64) -&gt; string</td><td>500</td></tr>
+<tr><td class="sig">do s_pad_right(s: string, width: i64, fill_byte: i64) -&gt; string</td><td>512</td></tr>
+<tr><td class="sig">do s_repeat(s: string, times: i64) -&gt; string</td><td>524</td></tr>
+<tr><td class="sig">do s_reverse_bytes(s: string) -&gt; string</td><td>540</td></tr>
+</tbody></table>
+<h2>Case, Identifiers &amp; Real UTF-8 Validation / Safe Slicing</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do s_to_upper(s: string) -&gt; string</td><td>554</td></tr>
+<tr><td class="sig">do s_to_lower(s: string) -&gt; string</td><td>565</td></tr>
+<tr><td class="sig">do s_is_valid_ident(s: string) -&gt; bool</td><td>576</td></tr>
+<tr><td class="sig">do s_is_digits(s: string) -&gt; bool</td><td>588</td></tr>
+<tr><td class="sig">do s_is_ascii(s: string) -&gt; bool</td><td>599</td></tr>
+<tr><td class="sig">do utf8_is_cont(b: i64) -&gt; bool</td><td>609</td></tr>
+<tr><td class="sig">do utf8_seq_width(s: string, i: i64, n: i64) -&gt; i64</td><td>614</td></tr>
+<tr><td class="sig">do s_utf8_is_valid(s: string) -&gt; bool</td><td>644</td></tr>
+<tr><td class="sig">do s_utf8_len(s: string) -&gt; ResultI64</td><td>655</td></tr>
+<tr><td class="sig">do s_slice_utf8(s: string, cp_start: i64, cp_len: i64) -&gt; ResultStr</td><td>669</td></tr>
+</tbody></table>
+<h2>Replace, Insert, Delete, Escape/Unescape &amp; Splitting</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do s_replace_first(s: string, needle: string, repl: string) -&gt; string</td><td>694</td></tr>
+<tr><td class="sig">do s_replace_all(s: string, needle: string, repl: string) -&gt; string</td><td>711</td></tr>
+<tr><td class="sig">do s_escape(s: string) -&gt; string</td><td>743</td></tr>
+<tr><td class="sig">do s_unescape(s: string) -&gt; ResultStr</td><td>760</td></tr>
+<tr><td class="sig">do s_word_count(s: string) -&gt; i64</td><td>784</td></tr>
+<tr><td class="sig">do s_first_word(s: string) -&gt; string</td><td>800</td></tr>
+<tr><td class="sig">do s_join_two(a: string, sep: string, b: string) -&gt; string</td><td>812</td></tr>
+</tbody></table>
+<h2>O(N) Amortized StringBuilder (single allocation on sb_build!)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do sb_new() -&gt; StringBuilder</td><td>828</td></tr>
+<tr><td class="sig">do sb_len(read sb: StringBuilder) -&gt; i64</td><td>833</td></tr>
+<tr><td class="sig">do sb_push_byte_checked(edit sb: StringBuilder, b: i64) -&gt; ResultBool</td><td>837</td></tr>
+<tr><td class="sig">do sb_push_byte(edit sb: StringBuilder, b: i64)</td><td>844</td></tr>
+<tr><td class="sig">do sb_push_str(edit sb: StringBuilder, s: string)</td><td>848</td></tr>
+<tr><td class="sig">do sb_push_line(edit sb: StringBuilder, s: string)</td><td>857</td></tr>
+<tr><td class="sig">do sb_push_i64(edit sb: StringBuilder, n: i64)</td><td>862</td></tr>
+<tr><td class="sig">do sb_build(read sb: StringBuilder) -&gt; string</td><td>888</td></tr>
+</tbody></table>
+<h2>Strict Number &lt;-&gt; String &amp; Hex Roundtrips (supports 1.5e2!)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do s_parse_i64(s: string) -&gt; ResultI64</td><td>896</td></tr>
+<tr><td class="sig">do s_parse_f64(s: string) -&gt; ResultF64</td><td>927</td></tr>
+<tr><td class="sig">do s_from_i64(n: i64) -&gt; string</td><td>1002</td></tr>
+<tr><td class="sig">do s_from_i64_signed(n: i64) -&gt; string</td><td>1008</td></tr>
+<tr><td class="sig">do s_from_i64_pad_zero(n: i64, width: i64) -&gt; string</td><td>1015</td></tr>
+<tr><td class="sig">do s_from_i64_hex(n: i64) -&gt; string</td><td>1029</td></tr>
+<tr><td class="sig">do s_parse_hex_i64(s: string) -&gt; ResultI64</td><td>1049</td></tr>
+<tr><td class="sig">do s_from_bool(b: bool) -&gt; string</td><td>1068</td></tr>
+<tr><td class="sig">do s_parse_bool(s: string) -&gt; ResultBool</td><td>1073</td></tr>
+<tr><td class="sig">do s_strip_prefix(s: string, prefix: string) -&gt; string</td><td>1084</td></tr>
+<tr><td class="sig">do s_strip_suffix(s: string, suffix: string) -&gt; string</td><td>1091</td></tr>
+<tr><td class="sig">do s_drop(s: string, count: i64) -&gt; string</td><td>1098</td></tr>
+<tr><td class="sig">do s_drop_last(s: string, count: i64) -&gt; string</td><td>1106</td></tr>
+<tr><td class="sig">do s_insert_at(s: string, pos: i64, insert_s: string) -&gt; ResultStr</td><td>1114</td></tr>
+<tr><td class="sig">do s_delete_range(s: string, start: i64, length: i64) -&gt; ResultStr</td><td>1125</td></tr>
+</tbody></table>
+<p><a href="stdlib.html">All libraries</a></p>
+</main>
+<footer>Stobx: memory safety declared as intent. Reference pages are generated from the shipped source signatures. <a href="llms.txt">llms.txt</a> · <a href="llms-full.txt">llms-full.txt</a></footer>
+<script src="assets/app.js"></script>
+</body>
+</html>

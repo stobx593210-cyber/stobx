@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>std/compiler/lexer | Stobx</title>
+<meta name="description" content="Lexer in Stobx: token model, keyword and operator tables, UTF-8 validation, invisible-character defense, scanners.">
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="topin">
+<a class="logo" href="index.html">Stob<span>x</span></a>
+<nav><a href="index.html">Home</a><a href="learn.html">Learn</a><a href="language.html">Language</a><a href="intent.html">Intent</a><a href="examples.html">Examples</a><a href="stdlib.html">Stdlib</a><a href="cli.html">CLI & Targets</a><a href="diagnostics.html">Diagnostics</a><a href="internals.html">Internals</a><a href="ai.html">For AI</a><a href="faq.html">FAQ</a></nav>
+</div></header>
+<main>
+<h1>std/compiler/lexer</h1>
+<p class="lead">Lexer in Stobx: token model, keyword and operator tables, UTF-8 validation, invisible-character defense, scanners.</p>
+<pre><code class="language-stobx">import "src/std/compiler/lexer.stobx";</code></pre>
+<p class="muted">864 lines · 43 functions · imports: <code>src/std/compiler/diag.stobx</code></p>
+<h2>Types</h2><ul>
+<li><code>struct Token</code> <span class="muted small">line 40</span></li>
+<li><code>struct KeywordEntry</code> <span class="muted small">line 129</span></li>
+<li><code>struct KeywordTable</code> <span class="muted small">line 130</span></li>
+<li><code>struct OpEntry</code> <span class="muted small">line 158</span></li>
+<li><code>struct OpTable</code> <span class="muted small">line 159</span></li>
+<li><code>struct LexerConfig</code> <span class="muted small">line 179</span></li>
+<li><code>struct Utf8Info</code> <span class="muted small">line 293</span></li>
+<li><code>struct Lexer</code> <span class="muted small">line 346</span></li>
+<li><code>enum TokKind</code> <span class="muted small">line 25</span></li>
+</ul>
+<input class="search" id="sigsearch" type="search" placeholder="Filter signatures...">
+<h2>Generic Token Model</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do tok_kind_name(k: TokKind) -&gt; string</td><td>48</td></tr>
+<tr><td class="sig">do tok_text(read sm: SourceMap, read tok: Token) -&gt; string</td><td>65</td></tr>
+</tbody></table>
+<h2>Helpers &amp; Character Predicates</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do lex_has_ws(s: string) -&gt; bool</td><td>81</td></tr>
+<tr><td class="sig">do lex_str_starts(s: string, prefix: string) -&gt; bool</td><td>92</td></tr>
+<tr><td class="sig">do lex_str_contains_byte(s: string, b: i64) -&gt; bool</td><td>103</td></tr>
+<tr><td class="sig">do lex_is_digit(b: i64) -&gt; bool</td><td>113</td></tr>
+<tr><td class="sig">do lex_is_hex(b: i64) -&gt; bool</td><td>114</td></tr>
+<tr><td class="sig">do lex_is_ascii_alpha(b: i64) -&gt; bool</td><td>115</td></tr>
+<tr><td class="sig">do lex_is_cont(b: i64) -&gt; bool</td><td>116</td></tr>
+<tr><td class="sig">do lex_hex_val(b: i64) -&gt; i64</td><td>118</td></tr>
+</tbody></table>
+<h2>Configurable Keyword &amp; Operator Tables</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do kw_table_new() -&gt; KeywordTable</td><td>132</td></tr>
+<tr><td class="sig">do kw_add(edit kt: KeywordTable, word: string, tag: i64) -&gt; bool</td><td>134</td></tr>
+<tr><td class="sig">do kw_lookup(read kt: KeywordTable, word: string) -&gt; i64</td><td>148</td></tr>
+<tr><td class="sig">do op_table_new() -&gt; OpTable</td><td>161</td></tr>
+<tr><td class="sig">do op_add(edit ot: OpTable, text: string, tag: i64) -&gt; bool</td><td>163</td></tr>
+</tbody></table>
+<h2>LexerConfig &amp; Validation</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do lex_config_default() -&gt; LexerConfig</td><td>208</td></tr>
+<tr><td class="sig">do lex_is_ident_start(b: i64, read cfg: LexerConfig) -&gt; bool</td><td>239</td></tr>
+<tr><td class="sig">do lex_is_ident_cont(b: i64, read cfg: LexerConfig) -&gt; bool</td><td>243</td></tr>
+<tr><td class="sig">do lex_config_validate(read cfg: LexerConfig) -&gt; string</td><td>247</td></tr>
+<tr><td class="sig">do lex_validate_tables(read cfg: LexerConfig, read kt: KeywordTable, read ot: OpTable) -&gt; string</td><td>261</td></tr>
+</tbody></table>
+<h2>RFC 3629 UTF-8 Validation &amp; Invisible/Bidi Detection</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do lex_decode_utf8_at(read sm: SourceMap, file_id: i64, off: i64, total_len: i64) -&gt; Utf8Info</td><td>295</td></tr>
+<tr><td class="sig">do lex_is_bidi_cp(cp: i64) -&gt; bool</td><td>328</td></tr>
+<tr><td class="sig">do lex_is_invisible_cp(cp: i64) -&gt; bool</td><td>335</td></tr>
+</tbody></table>
+<h2>Lexer State &amp; Uniform Error Recovery</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do lex_new(read sm: SourceMap, file_id: i64) -&gt; Lexer</td><td>355</td></tr>
+<tr><td class="sig">do lex_eof(read lx: Lexer) -&gt; bool</td><td>361</td></tr>
+<tr><td class="sig">do lex_peek(read lx: Lexer, read sm: SourceMap, off: i64) -&gt; i64</td><td>363</td></tr>
+<tr><td class="sig">do lex_starts_with(read lx: Lexer, read sm: SourceMap, pat: string) -&gt; bool</td><td>369</td></tr>
+<tr><td class="sig">do lex_advance(edit lx: Lexer, read sm: SourceMap) -&gt; i64</td><td>381</td></tr>
+<tr><td class="sig">do lex_advance_n(edit lx: Lexer, read sm: SourceMap, n: i64)</td><td>390</td></tr>
+<tr><td class="sig">do lex_make_tok(read lx: Lexer, kind: TokKind, tag: i64, start_off: i64, s_line: i64, s_col: i64) -&gt; Token</td><td>395</td></tr>
+<tr><td class="sig">do lex_warn_invis(read lx: Lexer, cp: i64, off: i64, n: i64, edit st: DiagStore)</td><td>399</td></tr>
+<tr><td class="sig">do lex_eat_literal_rest(edit lx: Lexer, read sm: SourceMap, read cfg: LexerConfig)</td><td>406</td></tr>
+<tr><td class="sig">do lex_scan_comment_utf8_byte(edit lx: Lexer, read sm: SourceMap, read cfg: LexerConfig, edit st: DiagStore, label: string)</td><td>419</td></tr>
+</tbody></table>
+<h2>Scanners</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do lex_validate_escape(edit lx: Lexer, read sm: SourceMap, read cfg: LexerConfig, edit st: DiagStore, esc_off: i64) -&gt; bool</td><td>440</td></tr>
+<tr><td class="sig">do lex_consume_num_suffix(edit lx: Lexer, read sm: SourceMap, read cfg: LexerConfig)</td><td>484</td></tr>
+<tr><td class="sig">do lex_scan_digits_checked(edit lx: Lexer, read sm: SourceMap, read cfg: LexerConfig, edit st: DiagStore, base_mode: i64, s_off: i64) -&gt; i64</td><td>492</td></tr>
+<tr><td class="sig">do lex_scan_number(edit lx: Lexer, read sm: SourceMap, read cfg: LexerConfig, edit st: DiagStore, s_off: i64, s_line: i64, s_col: i64) -&gt; Token</td><td>539</td></tr>
+<tr><td class="sig">do lex_scan_ident(edit lx: Lexer, read sm: SourceMap, read cfg: LexerConfig, read kt: KeywordTable, edit st: DiagStore, s_off: i64, s_line: i64, s_col: i64) -&gt; Token</td><td>609</td></tr>
+<tr><td class="sig">do lex_scan_quoted_str(edit lx: Lexer, read sm: SourceMap, read cfg: LexerConfig, edit st: DiagStore, quote_b: i64, s_off: i64, s_line: i64, s_col: i64) -&gt; Token</td><td>640</td></tr>
+<tr><td class="sig">do lex_scan_char(edit lx: Lexer, read sm: SourceMap, read cfg: LexerConfig, edit st: DiagStore, s_off: i64, s_line: i64, s_col: i64) -&gt; Token</td><td>682</td></tr>
+<tr><td class="sig">do lex_match_op(read lx: Lexer, read sm: SourceMap, read ot: OpTable) -&gt; i64</td><td>725</td></tr>
+</tbody></table>
+<h2>Main Driver (lex_next / lex_all)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do lex_next(edit lx: Lexer, read sm: SourceMap, read cfg: LexerConfig, read kt: KeywordTable, read ot: OpTable, edit st: DiagStore) -&gt; Token</td><td>743</td></tr>
+<tr><td class="sig">do lex_all(read sm: SourceMap, file_id: i64, read cfg: LexerConfig, read kt: KeywordTable, read ot: OpTable, edit st: DiagStore) -&gt; List&lt;Token&gt;</td><td>850</td></tr>
+</tbody></table>
+<p><a href="stdlib.html">All libraries</a></p>
+</main>
+<footer>Stobx: memory safety declared as intent. Reference pages are generated from the shipped source signatures. <a href="llms.txt">llms.txt</a> · <a href="llms-full.txt">llms-full.txt</a></footer>
+<script src="assets/app.js"></script>
+</body>
+</html>

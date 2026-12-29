@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>std/map | Stobx</title>
+<meta name="description" content="Open-addressing hash map from string to i64: linear probing, tombstones, auto-rehash at 70% load, arena key compaction.">
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="topin">
+<a class="logo" href="index.html">Stob<span>x</span></a>
+<nav><a href="index.html">Home</a><a href="learn.html">Learn</a><a href="language.html">Language</a><a href="intent.html">Intent</a><a href="examples.html">Examples</a><a href="stdlib.html">Stdlib</a><a href="cli.html">CLI & Targets</a><a href="diagnostics.html">Diagnostics</a><a href="internals.html">Internals</a><a href="ai.html">For AI</a><a href="faq.html">FAQ</a></nav>
+</div></header>
+<main>
+<h1>std/map</h1>
+<p class="lead">Open-addressing hash map from string to i64: linear probing, tombstones, auto-rehash at 70% load, arena key compaction.</p>
+<pre><code class="language-stobx">import "src/std/map.stobx";</code></pre>
+<p class="muted">633 lines · 40 functions · imports: <code>src/std/result.stobx</code>, <code>src/std/string.stobx</code></p>
+<h2>Types</h2><ul>
+<li><code>struct HashMap</code> <span class="muted small">line 22</span></li>
+</ul>
+<input class="search" id="sigsearch" type="search" placeholder="Filter signatures...">
+<h2>General</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do map_slot_empty() -&gt; i64</td><td>18</td></tr>
+<tr><td class="sig">do map_slot_occupied() -&gt; i64</td><td>19</td></tr>
+<tr><td class="sig">do map_slot_tombstone() -&gt; i64</td><td>20</td></tr>
+</tbody></table>
+<h2>Internal Power-of-2 &amp; Key Comparison Helpers</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do map_next_pow2(n: i64) -&gt; i64</td><td>39</td></tr>
+<tr><td class="sig">do map_slot_key_eq_str(read m: HashMap, slot: i64, key: string, klen: i64, khash: i64) -&gt; bool</td><td>47</td></tr>
+<tr><td class="sig">do map_slot_key_eq_bytes(read m: HashMap, slot: i64, read kb: List&lt;i64&gt;, koff: i64, klen: i64, khash: i64) -&gt; bool</td><td>59</td></tr>
+<tr><td class="sig">do map_hash_slice(read kb: List&lt;i64&gt;, off: i64, klen: i64) -&gt; i64</td><td>71</td></tr>
+</tbody></table>
+<h2>Constructors, Reserve &amp; Rehash (with arena key compaction)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do map_with_capacity(min_cap: i64) -&gt; HashMap</td><td>87</td></tr>
+<tr><td class="sig">do map_new() -&gt; HashMap</td><td>118</td></tr>
+<tr><td class="sig">do map_rehash(edit m: HashMap, requested_cap: i64)</td><td>122</td></tr>
+<tr><td class="sig">do map_maybe_grow(edit m: HashMap)</td><td>187</td></tr>
+<tr><td class="sig">do map_reserve(edit m: HashMap, additional: i64)</td><td>200</td></tr>
+</tbody></table>
+<h2>Core Operations (insert, get, contains, remove, update)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do map_insert(edit m: HashMap, key: string, val: i64) -&gt; OptionI64</td><td>214</td></tr>
+<tr><td class="sig">do map_insert_bytes(edit m: HashMap, read kb: List&lt;i64&gt;, koff: i64, klen: i64, khash: i64, val: i64) -&gt; OptionI64</td><td>278</td></tr>
+<tr><td class="sig">do map_set(edit m: HashMap, key: string, val: i64)</td><td>321</td></tr>
+<tr><td class="sig">do map_get(read m: HashMap, key: string) -&gt; OptionI64</td><td>325</td></tr>
+<tr><td class="sig">do map_get_or(read m: HashMap, key: string, fallback: i64) -&gt; i64</td><td>345</td></tr>
+<tr><td class="sig">do map_contains(read m: HashMap, key: string) -&gt; bool</td><td>349</td></tr>
+<tr><td class="sig">do map_remove(edit m: HashMap, key: string) -&gt; OptionI64</td><td>353</td></tr>
+<tr><td class="sig">do map_update(edit m: HashMap, key: string, new_val: i64) -&gt; OptionI64</td><td>378</td></tr>
+</tbody></table>
+<h2>Inspection, Collision Diagnostics &amp; Clear</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do map_len(read m: HashMap) -&gt; i64</td><td>404</td></tr>
+<tr><td class="sig">do map_is_empty(read m: HashMap) -&gt; bool</td><td>405</td></tr>
+<tr><td class="sig">do map_capacity(read m: HashMap) -&gt; i64</td><td>406</td></tr>
+<tr><td class="sig">do map_tombstones(read m: HashMap) -&gt; i64</td><td>407</td></tr>
+<tr><td class="sig">do map_load_factor_pct(read m: HashMap) -&gt; i64</td><td>409</td></tr>
+<tr><td class="sig">do map_load_factor_f64(read m: HashMap) -&gt; f64</td><td>414</td></tr>
+<tr><td class="sig">do map_max_probe_len(read m: HashMap) -&gt; i64</td><td>419</td></tr>
+<tr><td class="sig">do map_clear(edit m: HashMap)</td><td>436</td></tr>
+<tr><td class="sig">do map_sum_values(read m: HashMap) -&gt; i64</td><td>453</td></tr>
+<tr><td class="sig">do map_min_value(read m: HashMap) -&gt; OptionI64</td><td>464</td></tr>
+<tr><td class="sig">do map_max_value(read m: HashMap) -&gt; OptionI64</td><td>482</td></tr>
+</tbody></table>
+<h2>Composition, Cloning, Word Counting &amp; Atomic Counters</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do map_merge_into(edit dst: HashMap, read src: HashMap)</td><td>505</td></tr>
+<tr><td class="sig">do map_clone(read src: HashMap) -&gt; HashMap</td><td>519</td></tr>
+<tr><td class="sig">do map_add(edit m: HashMap, key: string, delta: i64) -&gt; i64</td><td>525</td></tr>
+<tr><td class="sig">do map_increment(edit m: HashMap, key: string) -&gt; i64</td><td>532</td></tr>
+<tr><td class="sig">do map_get_or_insert(edit m: HashMap, key: string, default_val: i64) -&gt; i64</td><td>536</td></tr>
+<tr><td class="sig">do map_count_words(edit m: HashMap, text: string) -&gt; i64</td><td>546</td></tr>
+<tr><td class="sig">do map_arena_bytes(read m: HashMap) -&gt; i64</td><td>589</td></tr>
+<tr><td class="sig">do map_shrink_to_fit(edit m: HashMap)</td><td>593</td></tr>
+<tr><td class="sig">do map_eq(read a: HashMap, read b: HashMap) -&gt; bool</td><td>601</td></tr>
+</tbody></table>
+<p><a href="stdlib.html">All libraries</a></p>
+</main>
+<footer>Stobx: memory safety declared as intent. Reference pages are generated from the shipped source signatures. <a href="llms.txt">llms.txt</a> · <a href="llms-full.txt">llms-full.txt</a></footer>
+<script src="assets/app.js"></script>
+</body>
+</html>

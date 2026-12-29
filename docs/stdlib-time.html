@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>std/time | Stobx</title>
+<meta name="description" content="Clocks, checked durations, deadlines, stopwatch, FPS limiter, exact Gregorian calendar.">
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="topin">
+<a class="logo" href="index.html">Stob<span>x</span></a>
+<nav><a href="index.html">Home</a><a href="learn.html">Learn</a><a href="language.html">Language</a><a href="intent.html">Intent</a><a href="examples.html">Examples</a><a href="stdlib.html">Stdlib</a><a href="cli.html">CLI & Targets</a><a href="diagnostics.html">Diagnostics</a><a href="internals.html">Internals</a><a href="ai.html">For AI</a><a href="faq.html">FAQ</a></nav>
+</div></header>
+<main>
+<h1>std/time</h1>
+<p class="lead">Clocks, checked durations, deadlines, stopwatch, FPS limiter, exact Gregorian calendar.</p>
+<pre><code class="language-stobx">import "src/std/time.stobx";</code></pre>
+<p class="muted">760 lines · 124 functions · 3 extern C declarations · imports: <code>src/std/result.stobx</code></p>
+<h2>Types</h2><ul>
+<li><code>struct Stopwatch</code> <span class="muted small">line 74</span></li>
+<li><code>struct FrameLimiter</code> <span class="muted small">line 80</span></li>
+<li><code>struct Date</code> <span class="muted small">line 88</span></li>
+<li><code>struct DateTime</code> <span class="muted small">line 94</span></li>
+</ul>
+<input class="search" id="sigsearch" type="search" placeholder="Filter signatures...">
+<h2>Error Codes &amp; Constants</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do terr_none() -&gt; i64</td><td>28</td></tr>
+<tr><td class="sig">do terr_negative() -&gt; i64</td><td>29</td></tr>
+<tr><td class="sig">do terr_overflow() -&gt; i64</td><td>30</td></tr>
+<tr><td class="sig">do terr_underflow() -&gt; i64</td><td>31</td></tr>
+<tr><td class="sig">do terr_div_zero() -&gt; i64</td><td>32</td></tr>
+<tr><td class="sig">do terr_invalid_date() -&gt; i64</td><td>33</td></tr>
+<tr><td class="sig">do terr_invalid_time() -&gt; i64</td><td>34</td></tr>
+<tr><td class="sig">do terr_invalid_fps() -&gt; i64</td><td>35</td></tr>
+<tr><td class="sig">do terr_invalid_range() -&gt; i64</td><td>36</td></tr>
+<tr><td class="sig">do terr_name(code: i64) -&gt; string</td><td>38</td></tr>
+<tr><td class="sig">do time_res_status(r: ResultI64) -&gt; string</td><td>51</td></tr>
+<tr><td class="sig">do ns_per_us() -&gt; i64</td><td>58</td></tr>
+<tr><td class="sig">do ns_per_ms() -&gt; i64</td><td>59</td></tr>
+<tr><td class="sig">do ns_per_sec() -&gt; i64</td><td>60</td></tr>
+<tr><td class="sig">do ns_per_min() -&gt; i64</td><td>61</td></tr>
+<tr><td class="sig">do ns_per_hour() -&gt; i64</td><td>62</td></tr>
+<tr><td class="sig">do ns_per_day() -&gt; i64</td><td>63</td></tr>
+<tr><td class="sig">do secs_per_min() -&gt; i64</td><td>65</td></tr>
+<tr><td class="sig">do secs_per_hour() -&gt; i64</td><td>66</td></tr>
+<tr><td class="sig">do secs_per_day() -&gt; i64</td><td>67</td></tr>
+<tr><td class="sig">do secs_per_week() -&gt; i64</td><td>68</td></tr>
+</tbody></table>
+<h2>Clocks (raw isolated inside, public API 100% safe)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">raw do clock_wall_sec_raw() -&gt; i64</td><td>107</td></tr>
+<tr><td class="sig">raw do clock_cpu_ticks_raw() -&gt; i64</td><td>113</td></tr>
+<tr><td class="sig">raw do sleep_us_raw(usec: i64)</td><td>119</td></tr>
+<tr><td class="sig">do clock_wall_sec() -&gt; i64</td><td>124</td></tr>
+<tr><td class="sig">do clock_wall_ms() -&gt; i64</td><td>128</td></tr>
+<tr><td class="sig">do clock_wall_ns() -&gt; i64</td><td>132</td></tr>
+<tr><td class="sig">do clock_proc_us() -&gt; i64</td><td>137</td></tr>
+<tr><td class="sig">do clock_proc_ms() -&gt; i64</td><td>141</td></tr>
+<tr><td class="sig">do clock_proc_ns() -&gt; i64</td><td>145</td></tr>
+<tr><td class="sig">do clock_mono_us() -&gt; i64</td><td>149</td></tr>
+<tr><td class="sig">do clock_mono_ms() -&gt; i64</td><td>153</td></tr>
+<tr><td class="sig">do clock_mono_ns() -&gt; i64</td><td>157</td></tr>
+<tr><td class="sig">do clock_elapsed_ns(start_ns: i64) -&gt; i64</td><td>161</td></tr>
+<tr><td class="sig">do clock_elapsed_ms(start_ns: i64) -&gt; i64</td><td>167</td></tr>
+</tbody></table>
+<h2>Checked Durations (nanoseconds, rejects negatives &amp; overflow)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do dur_from_ns(ns: i64) -&gt; ResultI64</td><td>175</td></tr>
+<tr><td class="sig">do dur_from_us(us: i64) -&gt; ResultI64</td><td>180</td></tr>
+<tr><td class="sig">do dur_from_ms(ms: i64) -&gt; ResultI64</td><td>186</td></tr>
+<tr><td class="sig">do dur_from_sec(s: i64) -&gt; ResultI64</td><td>192</td></tr>
+<tr><td class="sig">do dur_from_min(m: i64) -&gt; ResultI64</td><td>198</td></tr>
+<tr><td class="sig">do dur_from_hours(h: i64) -&gt; ResultI64</td><td>204</td></tr>
+<tr><td class="sig">do dur_from_days(d: i64) -&gt; ResultI64</td><td>210</td></tr>
+<tr><td class="sig">do dur_to_us(ns: i64) -&gt; i64</td><td>216</td></tr>
+<tr><td class="sig">do dur_to_ms(ns: i64) -&gt; i64</td><td>217</td></tr>
+<tr><td class="sig">do dur_to_sec(ns: i64) -&gt; i64</td><td>218</td></tr>
+<tr><td class="sig">do dur_to_min(ns: i64) -&gt; i64</td><td>219</td></tr>
+<tr><td class="sig">do dur_to_hours(ns: i64) -&gt; i64</td><td>220</td></tr>
+<tr><td class="sig">do dur_to_days(ns: i64) -&gt; i64</td><td>221</td></tr>
+<tr><td class="sig">do dur_subsec_ns(ns: i64) -&gt; i64</td><td>222</td></tr>
+<tr><td class="sig">do dur_subsec_ms(ns: i64) -&gt; i64</td><td>223</td></tr>
+<tr><td class="sig">do dur_is_zero(ns: i64) -&gt; bool</td><td>224</td></tr>
+<tr><td class="sig">do dur_eq(a: i64, b: i64) -&gt; bool</td><td>225</td></tr>
+<tr><td class="sig">do dur_cmp(a: i64, b: i64) -&gt; Ordering</td><td>226</td></tr>
+<tr><td class="sig">do dur_add(a: i64, b: i64) -&gt; ResultI64</td><td>228</td></tr>
+<tr><td class="sig">do dur_sub_checked(a: i64, b: i64) -&gt; ResultI64</td><td>234</td></tr>
+<tr><td class="sig">do dur_sub_saturating(a: i64, b: i64) -&gt; i64</td><td>240</td></tr>
+<tr><td class="sig">do dur_mul(a: i64, factor: i64) -&gt; ResultI64</td><td>245</td></tr>
+<tr><td class="sig">do dur_div(a: i64, divisor: i64) -&gt; ResultI64</td><td>252</td></tr>
+<tr><td class="sig">do dur_clamp(ns: i64, lo: i64, hi: i64) -&gt; ResultI64</td><td>258</td></tr>
+<tr><td class="sig">do dur_min(a: i64, b: i64) -&gt; i64</td><td>265</td></tr>
+<tr><td class="sig">do dur_max(a: i64, b: i64) -&gt; i64</td><td>270</td></tr>
+</tbody></table>
+<h2>Sleep, Deadlines &amp; Retry Backoff</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do sleep_us(us: i64) -&gt; ResultBool</td><td>279</td></tr>
+<tr><td class="sig">do sleep_ms(ms: i64) -&gt; ResultBool</td><td>286</td></tr>
+<tr><td class="sig">do sleep_ns(ns: i64) -&gt; ResultBool</td><td>293</td></tr>
+<tr><td class="sig">do sleep_sec(s: i64) -&gt; ResultBool</td><td>301</td></tr>
+<tr><td class="sig">do sleep_until_mono_ns(target_ns: i64) -&gt; ResultBool</td><td>312</td></tr>
+<tr><td class="sig">do deadline_from_now_ms(timeout_ms: i64) -&gt; ResultI64</td><td>318</td></tr>
+<tr><td class="sig">do deadline_is_expired(deadline_ms: i64) -&gt; bool</td><td>323</td></tr>
+<tr><td class="sig">do deadline_remaining_ms(deadline_ms: i64) -&gt; i64</td><td>327</td></tr>
+<tr><td class="sig">do backoff_constant_ms(base_ms: i64) -&gt; i64</td><td>333</td></tr>
+<tr><td class="sig">do backoff_linear_ms(base_ms: i64, attempt: i64) -&gt; i64</td><td>338</td></tr>
+<tr><td class="sig">do backoff_exponential_ms(base_ms: i64, attempt: i64, max_ms: i64) -&gt; i64</td><td>343</td></tr>
+</tbody></table>
+<h2>Stopwatch, Laps &amp; 60 FPS Frame Limiter</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do sw_new() -&gt; Stopwatch</td><td>363</td></tr>
+<tr><td class="sig">do sw_start(edit sw: Stopwatch)</td><td>367</td></tr>
+<tr><td class="sig">do sw_stop(edit sw: Stopwatch)</td><td>374</td></tr>
+<tr><td class="sig">do sw_reset(edit sw: Stopwatch)</td><td>382</td></tr>
+<tr><td class="sig">do sw_restart(edit sw: Stopwatch)</td><td>388</td></tr>
+<tr><td class="sig">do sw_is_running(read sw: Stopwatch) -&gt; bool</td><td>394</td></tr>
+<tr><td class="sig">do sw_elapsed_ns(read sw: Stopwatch) -&gt; i64</td><td>398</td></tr>
+<tr><td class="sig">do sw_elapsed_ms(read sw: Stopwatch) -&gt; i64</td><td>405</td></tr>
+<tr><td class="sig">do sw_lap_record(edit sw: Stopwatch, edit laps: List&lt;i64&gt;) -&gt; i64</td><td>409</td></tr>
+<tr><td class="sig">do laps_count(read laps: List&lt;i64&gt;) -&gt; i64</td><td>418</td></tr>
+<tr><td class="sig">do laps_total_ns(read laps: List&lt;i64&gt;) -&gt; i64</td><td>422</td></tr>
+<tr><td class="sig">do laps_min_ns(read laps: List&lt;i64&gt;) -&gt; OptionI64</td><td>433</td></tr>
+<tr><td class="sig">do laps_max_ns(read laps: List&lt;i64&gt;) -&gt; OptionI64</td><td>445</td></tr>
+<tr><td class="sig">do laps_avg_ns(read laps: List&lt;i64&gt;) -&gt; OptionI64</td><td>457</td></tr>
+<tr><td class="sig">do fps_limiter_new(target_fps: i64) -&gt; FrameLimiter</td><td>463</td></tr>
+<tr><td class="sig">do fps_begin_frame(edit lim: FrameLimiter)</td><td>476</td></tr>
+<tr><td class="sig">do fps_end_frame_sleep(edit lim: FrameLimiter) -&gt; i64</td><td>480</td></tr>
+<tr><td class="sig">do fps_delta_ms(read lim: FrameLimiter) -&gt; f64</td><td>493</td></tr>
+</tbody></table>
+<h2>Exact Gregorian Calendar (Howard Hinnant algorithm)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do is_leap_year(year: i64) -&gt; bool</td><td>501</td></tr>
+<tr><td class="sig">do days_in_year(year: i64) -&gt; i64</td><td>507</td></tr>
+<tr><td class="sig">do days_in_month(year: i64, month: i64) -&gt; i64</td><td>512</td></tr>
+<tr><td class="sig">do date_validate(year: i64, month: i64, day: i64) -&gt; ResultBool</td><td>527</td></tr>
+<tr><td class="sig">do time_validate(hour: i64, minute: i64, second: i64) -&gt; ResultBool</td><td>534</td></tr>
+<tr><td class="sig">do date_make(year: i64, month: i64, day: i64) -&gt; Date</td><td>541</td></tr>
+<tr><td class="sig">do day_of_year(year: i64, month: i64, day: i64) -&gt; i64</td><td>545</td></tr>
+<tr><td class="sig">do date_quarter(month: i64) -&gt; i64</td><td>555</td></tr>
+<tr><td class="sig">do month_name(month: i64) -&gt; string</td><td>562</td></tr>
+<tr><td class="sig">do date_to_days_since_epoch(year: i64, month: i64, day: i64) -&gt; i64</td><td>579</td></tr>
+<tr><td class="sig">do days_since_epoch_to_date(z_in: i64) -&gt; Date</td><td>594</td></tr>
+<tr><td class="sig">do day_of_week(year: i64, month: i64, day: i64) -&gt; i64</td><td>611</td></tr>
+<tr><td class="sig">do day_of_week_name(dow: i64) -&gt; string</td><td>618</td></tr>
+<tr><td class="sig">do is_weekend(year: i64, month: i64, day: i64) -&gt; bool</td><td>629</td></tr>
+<tr><td class="sig">do date_week_of_year(year: i64, month: i64, day: i64) -&gt; i64</td><td>634</td></tr>
+<tr><td class="sig">do date_to_unix_sec(year: i64, month: i64, day: i64) -&gt; ResultI64</td><td>639</td></tr>
+<tr><td class="sig">do unix_sec_to_date(sec: i64) -&gt; Date</td><td>645</td></tr>
+<tr><td class="sig">do datetime_from_unix_sec(sec: i64) -&gt; DateTime</td><td>651</td></tr>
+<tr><td class="sig">do datetime_to_unix_sec(read dt: DateTime) -&gt; ResultI64</td><td>672</td></tr>
+<tr><td class="sig">do datetime_now_utc() -&gt; DateTime</td><td>681</td></tr>
+<tr><td class="sig">do date_now_utc() -&gt; Date</td><td>685</td></tr>
+<tr><td class="sig">do date_add_days(read d: Date, delta: i64) -&gt; Date</td><td>689</td></tr>
+<tr><td class="sig">do date_sub_days(read d: Date, delta: i64) -&gt; Date</td><td>694</td></tr>
+<tr><td class="sig">do date_next_day(read d: Date) -&gt; Date</td><td>698</td></tr>
+<tr><td class="sig">do date_prev_day(read d: Date) -&gt; Date</td><td>702</td></tr>
+<tr><td class="sig">do date_add_months(read d: Date, delta_months: i64) -&gt; Date</td><td>706</td></tr>
+<tr><td class="sig">do date_add_years(read d: Date, delta_years: i64) -&gt; Date</td><td>721</td></tr>
+<tr><td class="sig">do date_diff_days(read a: Date, read b: Date) -&gt; i64</td><td>729</td></tr>
+<tr><td class="sig">do date_cmp(read a: Date, read b: Date) -&gt; Ordering</td><td>735</td></tr>
+<tr><td class="sig">do date_eq(read a: Date, read b: Date) -&gt; bool</td><td>742</td></tr>
+<tr><td class="sig">do date_start_of_month(read d: Date) -&gt; Date</td><td>746</td></tr>
+<tr><td class="sig">do date_end_of_month(read d: Date) -&gt; Date</td><td>750</td></tr>
+<tr><td class="sig">do date_start_of_year(year: i64) -&gt; Date</td><td>754</td></tr>
+<tr><td class="sig">do date_end_of_year(year: i64) -&gt; Date</td><td>758</td></tr>
+</tbody></table>
+<h2>Extern C declarations</h2><p class="muted">Private FFI surface. Calls go through <code>raw do</code> wrappers; the public API above is safe.</p>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">extern do time(tloc: i64) -&gt; i64</td><td>20</td></tr>
+<tr><td class="sig">extern do clock() -&gt; i64</td><td>21</td></tr>
+<tr><td class="sig">extern do usleep(usec: i32) -&gt; i32</td><td>22</td></tr>
+</tbody></table>
+<p><a href="stdlib.html">All libraries</a></p>
+</main>
+<footer>Stobx: memory safety declared as intent. Reference pages are generated from the shipped source signatures. <a href="llms.txt">llms.txt</a> · <a href="llms-full.txt">llms-full.txt</a></footer>
+<script src="assets/app.js"></script>
+</body>
+</html>

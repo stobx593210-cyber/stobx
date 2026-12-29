@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>std/compiler/diag | Stobx</title>
+<meta name="description" content="Diagnostics engine in Stobx: spans, source maps, fix-its, renderers, error-code knowledge base.">
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="topin">
+<a class="logo" href="index.html">Stob<span>x</span></a>
+<nav><a href="index.html">Home</a><a href="learn.html">Learn</a><a href="language.html">Language</a><a href="intent.html">Intent</a><a href="examples.html">Examples</a><a href="stdlib.html">Stdlib</a><a href="cli.html">CLI & Targets</a><a href="diagnostics.html">Diagnostics</a><a href="internals.html">Internals</a><a href="ai.html">For AI</a><a href="faq.html">FAQ</a></nav>
+</div></header>
+<main>
+<h1>std/compiler/diag</h1>
+<p class="lead">Diagnostics engine in Stobx: spans, source maps, fix-its, renderers, error-code knowledge base.</p>
+<pre><code class="language-stobx">import "src/std/compiler/diag.stobx";</code></pre>
+<p class="muted">2,377 lines · 141 functions · imports: <code>src/std/result.stobx</code>, <code>src/std/string.stobx</code></p>
+<h2>Types</h2><ul>
+<li><code>struct SourcePos</code> <span class="muted small">line 224</span></li>
+<li><code>struct Span</code> <span class="muted small">line 225</span></li>
+<li><code>struct SourceMap</code> <span class="muted small">line 283</span></li>
+<li><code>struct FixEdit</code> <span class="muted small">line 605</span></li>
+<li><code>struct Label</code> <span class="muted small">line 625</span></li>
+<li><code>struct Diagnostic</code> <span class="muted small">line 627</span></li>
+<li><code>struct Suggester</code> <span class="muted small">line 753</span></li>
+<li><code>struct DiagBag</code> <span class="muted small">line 1072</span></li>
+<li><code>struct CodeDef</code> <span class="muted small">line 1515</span></li>
+<li><code>struct LintRule</code> <span class="muted small">line 1528</span></li>
+<li><code>struct MacroFrame</code> <span class="muted small">line 1543</span></li>
+<li><code>struct MacroTable</code> <span class="muted small">line 1549</span></li>
+<li><code>struct FixSet</code> <span class="muted small">line 1565</span></li>
+<li><code>struct ChildDiag</code> <span class="muted small">line 1667</span></li>
+<li><code>struct OwnedLabel</code> <span class="muted small">line 1675</span></li>
+<li><code>struct OwnedFix</code> <span class="muted small">line 1680</span></li>
+<li><code>struct V4Record</code> <span class="muted small">line 1685</span></li>
+<li><code>struct DiagConfig</code> <span class="muted small">line 1696</span></li>
+<li><code>struct DiagStore</code> <span class="muted small">line 1707</span></li>
+<li><code>struct DiagMark</code> <span class="muted small">line 2304</span></li>
+<li><code>enum Stage</code> <span class="muted small">line 23</span></li>
+<li><code>enum Severity</code> <span class="muted small">line 24</span></li>
+<li><code>enum FixConfidence</code> <span class="muted small">line 25</span></li>
+<li><code>enum DiagFilter</code> <span class="muted small">line 26</span></li>
+<li><code>enum DiagColorMode</code> <span class="muted small">line 27</span></li>
+<li><code>enum LintLevel</code> <span class="muted small">line 1513</span></li>
+</ul>
+<input class="search" id="sigsearch" type="search" placeholder="Filter signatures...">
+<h2>Core Enums</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do stage_name(st: Stage) -&gt; string</td><td>29</td></tr>
+<tr><td class="sig">do stage_index(st: Stage) -&gt; i64</td><td>41</td></tr>
+<tr><td class="sig">do sev_name(sev: Severity) -&gt; string</td><td>53</td></tr>
+<tr><td class="sig">do sev_rank(sev: Severity) -&gt; i64</td><td>63</td></tr>
+<tr><td class="sig">do sev_ansi(sev: Severity) -&gt; string</td><td>73</td></tr>
+<tr><td class="sig">do fix_conf_name(fc: FixConfidence) -&gt; string</td><td>83</td></tr>
+<tr><td class="sig">do filter_allows(flt: DiagFilter, sev: Severity) -&gt; bool</td><td>92</td></tr>
+<tr><td class="sig">do color_enabled(mode: DiagColorMode, tty_hint: bool) -&gt; bool</td><td>101</td></tr>
+</tbody></table>
+<h2>Text &amp; UTF-8 Primitives</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do diag_str_eq(a: string, b: string) -&gt; bool</td><td>113</td></tr>
+<tr><td class="sig">do diag_utf8_cont(b: i64) -&gt; bool</td><td>124</td></tr>
+<tr><td class="sig">do diag_utf8_width(b: i64) -&gt; i64</td><td>126</td></tr>
+<tr><td class="sig">do diag_utf8_lead_val(b: i64, w: i64) -&gt; i64</td><td>133</td></tr>
+<tr><td class="sig">do diag_is_bidi_or_c1(cp: i64) -&gt; bool</td><td>140</td></tr>
+<tr><td class="sig">do diag_cp_width(cp: i64) -&gt; i64</td><td>149</td></tr>
+<tr><td class="sig">do diag_decode(s: string, edit out: List&lt;i64&gt;)</td><td>182</td></tr>
+<tr><td class="sig">do diag_spaces(edit sb: StringBuilder, n: i64)</td><td>200</td></tr>
+<tr><td class="sig">do diag_paint(ansi: string, text: string, use_color: bool) -&gt; string</td><td>205</td></tr>
+<tr><td class="sig">do diag_color_wrap(sev: Severity, text: string, use_color: bool) -&gt; string</td><td>216</td></tr>
+</tbody></table>
+<h2>SourcePos &amp; Span</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do span_empty() -&gt; Span</td><td>227</td></tr>
+<tr><td class="sig">do span_make(file_id: i64, start_off: i64, end_off: i64) -&gt; Span</td><td>229</td></tr>
+<tr><td class="sig">do span_is_valid(read sp: Span) -&gt; bool</td><td>237</td></tr>
+<tr><td class="sig">do span_byte_len(read sp: Span) -&gt; i64</td><td>239</td></tr>
+<tr><td class="sig">do span_merge(read a: Span, read b: Span) -&gt; Span</td><td>244</td></tr>
+<tr><td class="sig">do src_offset_to_pos(source: string, target_offset: i64) -&gt; SourcePos</td><td>255</td></tr>
+<tr><td class="sig">do src_gutter_width(line_num: i64) -&gt; i64</td><td>272</td></tr>
+</tbody></table>
+<h2>Indexed SourceMap (O(log n) line lookup + real tab stops)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do smap_new() -&gt; SourceMap</td><td>296</td></tr>
+<tr><td class="sig">do smap_add_file(edit sm: SourceMap, path: string, source: string) -&gt; i64</td><td>307</td></tr>
+<tr><td class="sig">do smap_has(read sm: SourceMap, file_id: i64) -&gt; bool</td><td>332</td></tr>
+<tr><td class="sig">do smap_file_path(read sm: SourceMap, file_id: i64) -&gt; string</td><td>336</td></tr>
+<tr><td class="sig">do smap_clamp(read sm: SourceMap, file_id: i64, off: i64) -&gt; i64</td><td>346</td></tr>
+<tr><td class="sig">do smap_line_of(read sm: SourceMap, file_id: i64, off: i64) -&gt; i64</td><td>353</td></tr>
+<tr><td class="sig">do smap_line_start(read sm: SourceMap, file_id: i64, line: i64) -&gt; i64</td><td>367</td></tr>
+<tr><td class="sig">do smap_line_end(read sm: SourceMap, file_id: i64, line: i64) -&gt; i64</td><td>371</td></tr>
+<tr><td class="sig">do smap_pos(read sm: SourceMap, file_id: i64, off: i64) -&gt; SourcePos</td><td>381</td></tr>
+<tr><td class="sig">do smap_cells(read sm: SourceMap, file_id: i64, from: i64, to: i64) -&gt; i64</td><td>397</td></tr>
+<tr><td class="sig">do diag_sanitize_str(s: string) -&gt; string</td><td>425</td></tr>
+<tr><td class="sig">do diag_push_str_cells(edit sb: StringBuilder, s: string, start_cells: i64) -&gt; i64</td><td>473</td></tr>
+<tr><td class="sig">do smap_push_range_at(edit sb: StringBuilder, read sm: SourceMap, file_id: i64, from: i64, to: i64, start_cells: i64) -&gt; i64</td><td>535</td></tr>
+<tr><td class="sig">do smap_push_range(edit sb: StringBuilder, read sm: SourceMap, file_id: i64, from: i64, to: i64)</td><td>597</td></tr>
+</tbody></table>
+<h2>Fix-It (UTF-8 boundary-safe direct source edit)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do fix_apply_to_source(source: string, start_off: i64, end_off: i64, replacement: string) -&gt; ResultStr</td><td>607</td></tr>
+</tbody></table>
+<h2>Diagnostic Model &amp; Stage Constructors</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do label_none() -&gt; Label</td><td>646</td></tr>
+<tr><td class="sig">do diag_make(stage: Stage, sev: Severity, code: string, msg: string, sp: Span, hint: string) -&gt; Diagnostic</td><td>648</td></tr>
+<tr><td class="sig">do diag_set_label(edit dg: Diagnostic, msg: string)</td><td>660</td></tr>
+<tr><td class="sig">do diag_set_why(edit dg: Diagnostic, why_s: string)</td><td>661</td></tr>
+<tr><td class="sig">do diag_set_note(edit dg: Diagnostic, note_s: string)</td><td>662</td></tr>
+<tr><td class="sig">do diag_add_secondary(edit dg: Diagnostic, sp: Span, msg: string)</td><td>664</td></tr>
+<tr><td class="sig">do diag_set_fix(edit dg: Diagnostic, start_off: i64, end_off: i64, repl: string, conf: FixConfidence)</td><td>672</td></tr>
+<tr><td class="sig">do diag_label_total(read dg: Diagnostic) -&gt; i64</td><td>680</td></tr>
+<tr><td class="sig">do diag_label_at(read dg: Diagnostic, i: i64) -&gt; Label</td><td>682</td></tr>
+<tr><td class="sig">do diag_lexer_err(code: string, msg: string, sp: Span, hint: string) -&gt; Diagnostic</td><td>689</td></tr>
+<tr><td class="sig">do diag_parser_err(code: string, msg: string, sp: Span, hint: string) -&gt; Diagnostic</td><td>692</td></tr>
+<tr><td class="sig">do diag_semantic_err(code: string, msg: string, sp: Span, hint: string) -&gt; Diagnostic</td><td>695</td></tr>
+<tr><td class="sig">do diag_ownership_err(code: string, msg: string, sp: Span, hint: string) -&gt; Diagnostic</td><td>698</td></tr>
+<tr><td class="sig">do diag_codegen_err(code: string, msg: string, sp: Span, hint: string) -&gt; Diagnostic</td><td>701</td></tr>
+<tr><td class="sig">do diag_linker_err(code: string, msg: string, sp: Span, hint: string) -&gt; Diagnostic</td><td>704</td></tr>
+<tr><td class="sig">do diag_warn(stage: Stage, code: string, msg: string, sp: Span, hint: string) -&gt; Diagnostic</td><td>707</td></tr>
+<tr><td class="sig">do diag_fatal(stage: Stage, code: string, msg: string, sp: Span) -&gt; Diagnostic</td><td>710</td></tr>
+</tbody></table>
+<h2>Damerau-Levenshtein "did you mean" (UTF-8 / Arabic-aware)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do diag_edit_dist(a: string, b: string) -&gt; i64</td><td>718</td></tr>
+<tr><td class="sig">do sug_new(name: string) -&gt; Suggester</td><td>755</td></tr>
+<tr><td class="sig">do sug_offer(edit sg: Suggester, candidate: string)</td><td>763</td></tr>
+<tr><td class="sig">do sug_result(read sg: Suggester) -&gt; string</td><td>768</td></tr>
+<tr><td class="sig">do diag_did_you_mean(name: string, c1: string, c2: string, c3: string) -&gt; string</td><td>770</td></tr>
+</tbody></table>
+<h2>Renderers (Compact 1-Line, Unified Multi-Span Text, JSON/LSP)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do diag_code_doc_url(code: string) -&gt; string</td><td>782</td></tr>
+<tr><td class="sig">do diag_render_compact(read dg: Diagnostic, read sm: SourceMap) -&gt; string</td><td>784</td></tr>
+<tr><td class="sig">do diag_gutter(edit sb: StringBuilder, gw: i64, line_no: i64, sep: string, use_color: bool)</td><td>798</td></tr>
+<tr><td class="sig">do diag_source_line(edit sb: StringBuilder, read sm: SourceMap, file_id: i64, line: i64, gw: i64, use_color: bool)</td><td>807</td></tr>
+<tr><td class="sig">do diag_marker_row(edit sb: StringBuilder, gw: i64, indent: i64, width: i64, primary: bool, msg: string, sev: Severity, use_color: bool)</td><td>813</td></tr>
+<tr><td class="sig">do diag_labels_in_file(read dg: Diagnostic, file_id: i64, edit out: List&lt;i64&gt;)</td><td>828</td></tr>
+<tr><td class="sig">do diag_add_unique_line(edit lines: List&lt;i64&gt;, ln: i64)</td><td>848</td></tr>
+<tr><td class="sig">do diag_render_file(edit sb: StringBuilder, read dg: Diagnostic, read sm: SourceMap, file_id: i64, gw: i64, is_main: bool, sev: Severity, use_color: bool)</td><td>866</td></tr>
+<tr><td class="sig">do diag_render_fix(edit sb: StringBuilder, read dg: Diagnostic, read sm: SourceMap, gw: i64, use_color: bool)</td><td>938</td></tr>
+<tr><td class="sig">do diag_render_footer(edit sb: StringBuilder, gw: i64, kind: string, text: string, use_color: bool)</td><td>959</td></tr>
+<tr><td class="sig">do diag_render_full(read dg: Diagnostic, read sm: SourceMap, use_color: bool) -&gt; string</td><td>966</td></tr>
+<tr><td class="sig">do diag_json_str(edit sb: StringBuilder, key: string, value: string)</td><td>1013</td></tr>
+<tr><td class="sig">do diag_json_int(edit sb: StringBuilder, key: string, value: i64)</td><td>1018</td></tr>
+<tr><td class="sig">do diag_json_span(edit sb: StringBuilder, read sm: SourceMap, read sp: Span)</td><td>1022</td></tr>
+<tr><td class="sig">do diag_render_json(read dg: Diagnostic, read sm: SourceMap) -&gt; string</td><td>1032</td></tr>
+</tbody></table>
+<h2>DiagBag (exact dedup, allow_code, stable index sort, flush)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do bag_new(max_errors: i64, max_warnings: i64) -&gt; DiagBag</td><td>1085</td></tr>
+<tr><td class="sig">do bag_set_werror(edit bag: DiagBag, on: bool)</td><td>1105</td></tr>
+<tr><td class="sig">do bag_set_tty(edit bag: DiagBag, on: bool)</td><td>1106</td></tr>
+<tr><td class="sig">do bag_set_filter(edit bag: DiagBag, flt: DiagFilter)</td><td>1107</td></tr>
+<tr><td class="sig">do bag_set_color_mode(edit bag: DiagBag, mode: DiagColorMode)</td><td>1108</td></tr>
+<tr><td class="sig">do bag_allow_code(edit bag: DiagBag, code: string)</td><td>1109</td></tr>
+<tr><td class="sig">do bag_is_code_allowed(read bag: DiagBag, code: string) -&gt; bool</td><td>1111</td></tr>
+<tr><td class="sig">do bag_dedup_hash(read dg: Diagnostic) -&gt; i64</td><td>1119</td></tr>
+<tr><td class="sig">do bag_is_duplicate(read bag: DiagBag, read dg: Diagnostic, h: i64) -&gt; bool</td><td>1131</td></tr>
+<tr><td class="sig">do bag_record(edit bag: DiagBag, read dg: Diagnostic) -&gt; bool</td><td>1151</td></tr>
+<tr><td class="sig">do bag_sort_by_pos(edit bag: DiagBag)</td><td>1184</td></tr>
+<tr><td class="sig">do bag_render_text(read bag: DiagBag, read sm: SourceMap) -&gt; string</td><td>1204</td></tr>
+<tr><td class="sig">do bag_flush_text(read bag: DiagBag, read sm: SourceMap)</td><td>1222</td></tr>
+<tr><td class="sig">do bag_flush_json(read bag: DiagBag, read sm: SourceMap) -&gt; string</td><td>1224</td></tr>
+<tr><td class="sig">do bag_has_errors(read bag: DiagBag) -&gt; bool</td><td>1243</td></tr>
+<tr><td class="sig">do bag_error_count(read bag: DiagBag) -&gt; i64</td><td>1244</td></tr>
+<tr><td class="sig">do bag_warning_count(read bag: DiagBag) -&gt; i64</td><td>1245</td></tr>
+<tr><td class="sig">do bag_deduped_count(read bag: DiagBag) -&gt; i64</td><td>1246</td></tr>
+<tr><td class="sig">do bag_suppressed_count(read bag: DiagBag) -&gt; i64</td><td>1247</td></tr>
+<tr><td class="sig">do bag_summary(read bag: DiagBag) -&gt; string</td><td>1249</td></tr>
+</tbody></table>
+<h2>Hardened Code Registry, UTF-16, Full LSP JSON &amp; Reset</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do diag_code_desc(code: string) -&gt; string</td><td>1267</td></tr>
+<tr><td class="sig">do diag_is_known_code(code: string) -&gt; bool</td><td>1307</td></tr>
+<tr><td class="sig">do diag_explain_code(code: string) -&gt; string</td><td>1311</td></tr>
+<tr><td class="sig">do diag_utf16_col(read sm: SourceMap, file_id: i64, off: i64) -&gt; i64</td><td>1317</td></tr>
+<tr><td class="sig">do lsp_severity(sev: Severity) -&gt; i64</td><td>1360</td></tr>
+<tr><td class="sig">do diag_lsp_range_json(edit sb: StringBuilder, read sm: SourceMap, read sp: Span)</td><td>1368</td></tr>
+<tr><td class="sig">do diag_render_lsp_json(read dg: Diagnostic, read sm: SourceMap) -&gt; string</td><td>1389</td></tr>
+<tr><td class="sig">do bag_reset(edit bag: DiagBag)</td><td>1425</td></tr>
+<tr><td class="sig">do bag_reset_all(edit bag: DiagBag)</td><td>1443</td></tr>
+</tbody></table>
+<h2>Span Geometry Helpers &amp; URI Escaping</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do span_intersects(read a: Span, read b: Span) -&gt; bool</td><td>1457</td></tr>
+<tr><td class="sig">do span_contains(read outer: Span, read inner: Span) -&gt; bool</td><td>1463</td></tr>
+<tr><td class="sig">do span_shrink(read sp: Span, left: i64, right: i64) -&gt; Span</td><td>1469</td></tr>
+<tr><td class="sig">do diag_uri_hex(v: i64) -&gt; i64</td><td>1479</td></tr>
+<tr><td class="sig">do diag_path_to_file_uri(path: string) -&gt; string</td><td>1484</td></tr>
+</tbody></table>
+<h2>compiler V4 Engine (Unlimited Labels, Multi-Fix, Children,</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do code_def_lookup(code: string) -&gt; CodeDef</td><td>1521</td></tr>
+<tr><td class="sig">do lint_level_rank(lv: LintLevel) -&gt; i64</td><td>1533</td></tr>
+<tr><td class="sig">do macro_table_new() -&gt; MacroTable</td><td>1553</td></tr>
+<tr><td class="sig">do macro_push(edit mt: MacroTable, call_sp: Span, name: string, parent_id: i64) -&gt; i64</td><td>1557</td></tr>
+<tr><td class="sig">do fixset_new() -&gt; FixSet</td><td>1569</td></tr>
+<tr><td class="sig">do fixset_add(edit fs: FixSet, sp: Span, repl: string, conf: FixConfidence)</td><td>1573</td></tr>
+<tr><td class="sig">do diag_spans_conflict(read a: Span, read b: Span) -&gt; bool</td><td>1577</td></tr>
+<tr><td class="sig">do fixset_has_conflict_in_file(read fs: FixSet, file_id: i64) -&gt; bool</td><td>1584</td></tr>
+<tr><td class="sig">do fixset_has_conflict(read fs: FixSet) -&gt; bool</td><td>1602</td></tr>
+<tr><td class="sig">do fixset_apply_file(read fs: FixSet, file_id: i64, source: string) -&gt; ResultStr</td><td>1616</td></tr>
+<tr><td class="sig">do diag_config_default() -&gt; DiagConfig</td><td>1703</td></tr>
+<tr><td class="sig">do store_new_with_id(id: i64) -&gt; DiagStore</td><td>1721</td></tr>
+<tr><td class="sig">do store_set_rule(edit st: DiagStore, code: string, lv: LintLevel)</td><td>1739</td></tr>
+<tr><td class="sig">do store_lookup_rule(read st: DiagStore, code: string, default_sev: Severity) -&gt; LintLevel</td><td>1752</td></tr>
+<tr><td class="sig">do store_begin(edit st: DiagStore, stage: Stage, sev: Severity, code: string, msg: string, hint: string, sp: Span, macro_id: i64) -&gt; i64</td><td>1765</td></tr>
+<tr><td class="sig">do store_add_label(edit st: DiagStore, id: i64, sp: Span, msg: string, is_primary: bool)</td><td>1824</td></tr>
+<tr><td class="sig">do store_add_fix(edit st: DiagStore, id: i64, sp: Span, repl: string, conf: FixConfidence)</td><td>1844</td></tr>
+<tr><td class="sig">do store_add_child(edit st: DiagStore, parent_id: i64, sev: Severity, code: string, msg: string, sp: Span)</td><td>1862</td></tr>
+<tr><td class="sig">do store_summary(read st: DiagStore) -&gt; string</td><td>1882</td></tr>
+<tr><td class="sig">do diag_source_line_cfg(edit sb: StringBuilder, read sm: SourceMap, file_id: i64, line: i64, gw: i64, tab_w: i64, max_cols: i64, use_color: bool)</td><td>1894</td></tr>
+<tr><td class="sig">do smap_add_or_get_file(edit sm: SourceMap, path: string, source: string) -&gt; i64</td><td>1968</td></tr>
+<tr><td class="sig">do store_label_count_for(read st: DiagStore, id: i64) -&gt; i64</td><td>1978</td></tr>
+<tr><td class="sig">do store_fix_count_for(read st: DiagStore, id: i64) -&gt; i64</td><td>1989</td></tr>
+<tr><td class="sig">do store_child_count_for(read st: DiagStore, id: i64) -&gt; i64</td><td>2000</td></tr>
+<tr><td class="sig">do store_sort_indices(read st: DiagStore) -&gt; List&lt;i64&gt;</td><td>2011</td></tr>
+<tr><td class="sig">do store_render_v4(read st: DiagStore, id: i64, read sm: SourceMap, read mt: MacroTable, read cfg: DiagConfig) -&gt; string</td><td>2038</td></tr>
+<tr><td class="sig">do store_render_json(read st: DiagStore, id: i64, read sm: SourceMap) -&gt; string</td><td>2236</td></tr>
+<tr><td class="sig">do store_count(read st: DiagStore) -&gt; i64</td><td>2314</td></tr>
+<tr><td class="sig">do store_mark(read st: DiagStore) -&gt; DiagMark</td><td>2318</td></tr>
+<tr><td class="sig">do store_rollback(edit st: DiagStore, read mk: DiagMark) -&gt; bool</td><td>2330</td></tr>
+</tbody></table>
+<p><a href="stdlib.html">All libraries</a></p>
+</main>
+<footer>Stobx: memory safety declared as intent. Reference pages are generated from the shipped source signatures. <a href="llms.txt">llms.txt</a> · <a href="llms-full.txt">llms-full.txt</a></footer>
+<script src="assets/app.js"></script>
+</body>
+</html>

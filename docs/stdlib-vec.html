@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>std/vec | Stobx</title>
+<meta name="description" content="Game-engine vectors: Vec2/3/4 in i64 and f64, Rect, Circle, and batch list helpers.">
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="topin">
+<a class="logo" href="index.html">Stob<span>x</span></a>
+<nav><a href="index.html">Home</a><a href="learn.html">Learn</a><a href="language.html">Language</a><a href="intent.html">Intent</a><a href="examples.html">Examples</a><a href="stdlib.html">Stdlib</a><a href="cli.html">CLI & Targets</a><a href="diagnostics.html">Diagnostics</a><a href="internals.html">Internals</a><a href="ai.html">For AI</a><a href="faq.html">FAQ</a></nav>
+</div></header>
+<main>
+<h1>std/vec</h1>
+<p class="lead">Game-engine vectors: Vec2/3/4 in i64 and f64, Rect, Circle, and batch list helpers.</p>
+<pre><code class="language-stobx">import "src/std/vec.stobx";</code></pre>
+<p class="muted">384 lines · 151 functions</p>
+<h2>Types</h2><ul>
+<li><code>struct Vec2</code> <span class="muted small">line 8</span></li>
+<li><code>struct Vec3</code> <span class="muted small">line 9</span></li>
+<li><code>struct Vec4</code> <span class="muted small">line 10</span></li>
+<li><code>struct Vec2f</code> <span class="muted small">line 11</span></li>
+<li><code>struct Vec3f</code> <span class="muted small">line 12</span></li>
+<li><code>struct Vec4f</code> <span class="muted small">line 13</span></li>
+<li><code>struct Rect</code> <span class="muted small">line 14</span></li>
+<li><code>struct Rectf</code> <span class="muted small">line 15</span></li>
+<li><code>struct Circle</code> <span class="muted small">line 16</span></li>
+<li><code>struct Circlef</code> <span class="muted small">line 17</span></li>
+</ul>
+<input class="search" id="sigsearch" type="search" placeholder="Filter signatures...">
+<h2>General</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do _vs_abs_i(auto a: i64) -&gt; i64</td><td>20</td></tr>
+<tr><td class="sig">do _vs_min_i(auto a: i64, auto b: i64) -&gt; i64</td><td>21</td></tr>
+<tr><td class="sig">do _vs_max_i(auto a: i64, auto b: i64) -&gt; i64</td><td>22</td></tr>
+<tr><td class="sig">do _vs_clamp_i(auto v: i64, auto lo: i64, auto hi: i64) -&gt; i64</td><td>23</td></tr>
+<tr><td class="sig">do _vs_abs_f(auto a: f64) -&gt; f64</td><td>28</td></tr>
+<tr><td class="sig">do _vs_min_f(auto a: f64, auto b: f64) -&gt; f64</td><td>29</td></tr>
+<tr><td class="sig">do _vs_max_f(auto a: f64, auto b: f64) -&gt; f64</td><td>30</td></tr>
+<tr><td class="sig">do _vs_clamp_f(auto v: f64, auto lo: f64, auto hi: f64) -&gt; f64</td><td>31</td></tr>
+<tr><td class="sig">do _vs_sqrt(auto x: f64) -&gt; f64</td><td>36</td></tr>
+<tr><td class="sig">do _vs_sin(auto x: f64) -&gt; f64</td><td>44</td></tr>
+<tr><td class="sig">do _vs_cos(auto x: f64) -&gt; f64</td><td>62</td></tr>
+</tbody></table>
+<h2>Vec2 (i64)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do vec2(auto x: i64, auto y: i64) -&gt; Vec2</td><td>65</td></tr>
+<tr><td class="sig">do vec2_zero() -&gt; Vec2</td><td>66</td></tr>
+<tr><td class="sig">do vec2_one() -&gt; Vec2</td><td>67</td></tr>
+<tr><td class="sig">do vec2_up() -&gt; Vec2</td><td>68</td></tr>
+<tr><td class="sig">do vec2_down() -&gt; Vec2</td><td>69</td></tr>
+<tr><td class="sig">do vec2_left() -&gt; Vec2</td><td>70</td></tr>
+<tr><td class="sig">do vec2_right() -&gt; Vec2</td><td>71</td></tr>
+<tr><td class="sig">do vec2_add(read a: Vec2, read b: Vec2) -&gt; Vec2</td><td>73</td></tr>
+<tr><td class="sig">do vec2_sub(read a: Vec2, read b: Vec2) -&gt; Vec2</td><td>74</td></tr>
+<tr><td class="sig">do vec2_mul(read a: Vec2, read b: Vec2) -&gt; Vec2</td><td>75</td></tr>
+<tr><td class="sig">do vec2_mul_scalar(read a: Vec2, auto s: i64) -&gt; Vec2</td><td>76</td></tr>
+<tr><td class="sig">do vec2_div_scalar(read a: Vec2, auto s: i64) -&gt; Vec2</td><td>77</td></tr>
+<tr><td class="sig">do vec2_neg(read a: Vec2) -&gt; Vec2</td><td>81</td></tr>
+<tr><td class="sig">do vec2_abs(read a: Vec2) -&gt; Vec2</td><td>82</td></tr>
+<tr><td class="sig">do vec2_min(read a: Vec2, read b: Vec2) -&gt; Vec2</td><td>83</td></tr>
+<tr><td class="sig">do vec2_max(read a: Vec2, read b: Vec2) -&gt; Vec2</td><td>84</td></tr>
+<tr><td class="sig">do vec2_dot(read a: Vec2, read b: Vec2) -&gt; i64</td><td>85</td></tr>
+<tr><td class="sig">do vec2_cross(read a: Vec2, read b: Vec2) -&gt; i64</td><td>86</td></tr>
+<tr><td class="sig">do vec2_len_sq(read a: Vec2) -&gt; i64</td><td>87</td></tr>
+<tr><td class="sig">do vec2_dist_sq(read a: Vec2, read b: Vec2) -&gt; i64</td><td>88</td></tr>
+<tr><td class="sig">do vec2_manhattan(read a: Vec2, read b: Vec2) -&gt; i64</td><td>93</td></tr>
+<tr><td class="sig">do vec2_chebyshev(read a: Vec2, read b: Vec2) -&gt; i64</td><td>94</td></tr>
+<tr><td class="sig">do vec2_is_zero(read a: Vec2) -&gt; bool</td><td>95</td></tr>
+<tr><td class="sig">do vec2_eq(read a: Vec2, read b: Vec2) -&gt; bool</td><td>96</td></tr>
+<tr><td class="sig">do vec2_perp_left(read a: Vec2) -&gt; Vec2</td><td>97</td></tr>
+<tr><td class="sig">do vec2_perp_right(read a: Vec2) -&gt; Vec2</td><td>98</td></tr>
+<tr><td class="sig">do vec2_reflect_x(read a: Vec2) -&gt; Vec2</td><td>99</td></tr>
+<tr><td class="sig">do vec2_reflect_y(read a: Vec2) -&gt; Vec2</td><td>100</td></tr>
+<tr><td class="sig">do vec2_swap_xy(read a: Vec2) -&gt; Vec2</td><td>101</td></tr>
+<tr><td class="sig">do vec2_lerp(read a: Vec2, read b: Vec2, auto t: i64, auto scale: i64) -&gt; Vec2</td><td>102</td></tr>
+<tr><td class="sig">do vec2_in_rect(read p: Vec2, read r: Rect) -&gt; bool</td><td>106</td></tr>
+<tr><td class="sig">do vec2_add_to(edit dst: Vec2, read src: Vec2)</td><td>109</td></tr>
+<tr><td class="sig">do vec2_sub_to(edit dst: Vec2, read src: Vec2)</td><td>110</td></tr>
+<tr><td class="sig">do vec2_scale_by(edit dst: Vec2, auto s: i64)</td><td>111</td></tr>
+<tr><td class="sig">do vec2_clamp_bounds(edit dst: Vec2, auto min_x: i64, auto max_x: i64, auto min_y: i64, auto max_y: i64)</td><td>112</td></tr>
+<tr><td class="sig">do vec2_move_toward(edit dst: Vec2, read target: Vec2, auto step: i64)</td><td>116</td></tr>
+</tbody></table>
+<h2>Vec3 (i64)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do vec3(auto x: i64, auto y: i64, auto z: i64) -&gt; Vec3</td><td>126</td></tr>
+<tr><td class="sig">do vec3_zero() -&gt; Vec3</td><td>127</td></tr>
+<tr><td class="sig">do vec3_one() -&gt; Vec3</td><td>128</td></tr>
+<tr><td class="sig">do vec3_add(read a: Vec3, read b: Vec3) -&gt; Vec3</td><td>129</td></tr>
+<tr><td class="sig">do vec3_sub(read a: Vec3, read b: Vec3) -&gt; Vec3</td><td>130</td></tr>
+<tr><td class="sig">do vec3_mul(read a: Vec3, read b: Vec3) -&gt; Vec3</td><td>131</td></tr>
+<tr><td class="sig">do vec3_mul_scalar(read a: Vec3, auto s: i64) -&gt; Vec3</td><td>132</td></tr>
+<tr><td class="sig">do vec3_neg(read a: Vec3) -&gt; Vec3</td><td>133</td></tr>
+<tr><td class="sig">do vec3_abs(read a: Vec3) -&gt; Vec3</td><td>134</td></tr>
+<tr><td class="sig">do vec3_min(read a: Vec3, read b: Vec3) -&gt; Vec3</td><td>135</td></tr>
+<tr><td class="sig">do vec3_max(read a: Vec3, read b: Vec3) -&gt; Vec3</td><td>138</td></tr>
+<tr><td class="sig">do vec3_dot(read a: Vec3, read b: Vec3) -&gt; i64</td><td>141</td></tr>
+<tr><td class="sig">do vec3_cross(read a: Vec3, read b: Vec3) -&gt; Vec3</td><td>142</td></tr>
+<tr><td class="sig">do vec3_len_sq(read a: Vec3) -&gt; i64</td><td>149</td></tr>
+<tr><td class="sig">do vec3_dist_sq(read a: Vec3, read b: Vec3) -&gt; i64</td><td>150</td></tr>
+<tr><td class="sig">do vec3_manhattan(read a: Vec3, read b: Vec3) -&gt; i64</td><td>156</td></tr>
+<tr><td class="sig">do vec3_eq(read a: Vec3, read b: Vec3) -&gt; bool</td><td>159</td></tr>
+<tr><td class="sig">do vec3_is_zero(read a: Vec3) -&gt; bool</td><td>160</td></tr>
+<tr><td class="sig">do vec3_lerp(read a: Vec3, read b: Vec3, auto t: i64, auto scale: i64) -&gt; Vec3</td><td>161</td></tr>
+<tr><td class="sig">do vec3_add_to(edit dst: Vec3, read src: Vec3)</td><td>169</td></tr>
+<tr><td class="sig">do vec3_sub_to(edit dst: Vec3, read src: Vec3)</td><td>170</td></tr>
+<tr><td class="sig">do vec3_scale_by(edit dst: Vec3, auto s: i64)</td><td>171</td></tr>
+</tbody></table>
+<h2>Vec4 (i64)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do vec4(auto x: i64, auto y: i64, auto z: i64, auto w: i64) -&gt; Vec4</td><td>174</td></tr>
+<tr><td class="sig">do vec4_zero() -&gt; Vec4</td><td>175</td></tr>
+<tr><td class="sig">do vec4_add(read a: Vec4, read b: Vec4) -&gt; Vec4</td><td>176</td></tr>
+<tr><td class="sig">do vec4_sub(read a: Vec4, read b: Vec4) -&gt; Vec4</td><td>177</td></tr>
+<tr><td class="sig">do vec4_mul_scalar(read a: Vec4, auto s: i64) -&gt; Vec4</td><td>178</td></tr>
+<tr><td class="sig">do vec4_dot(read a: Vec4, read b: Vec4) -&gt; i64</td><td>179</td></tr>
+<tr><td class="sig">do vec4_len_sq(read a: Vec4) -&gt; i64</td><td>180</td></tr>
+<tr><td class="sig">do vec4_eq(read a: Vec4, read b: Vec4) -&gt; bool</td><td>181</td></tr>
+</tbody></table>
+<h2>Vec2f (f64)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do vec2f(auto x: f64, auto y: f64) -&gt; Vec2f</td><td>184</td></tr>
+<tr><td class="sig">do vec2f_zero() -&gt; Vec2f</td><td>185</td></tr>
+<tr><td class="sig">do vec2f_one() -&gt; Vec2f</td><td>186</td></tr>
+<tr><td class="sig">do vec2f_add(read a: Vec2f, read b: Vec2f) -&gt; Vec2f</td><td>187</td></tr>
+<tr><td class="sig">do vec2f_sub(read a: Vec2f, read b: Vec2f) -&gt; Vec2f</td><td>188</td></tr>
+<tr><td class="sig">do vec2f_mul(read a: Vec2f, read b: Vec2f) -&gt; Vec2f</td><td>189</td></tr>
+<tr><td class="sig">do vec2f_scale(read a: Vec2f, auto s: f64) -&gt; Vec2f</td><td>190</td></tr>
+<tr><td class="sig">do vec2f_neg(read a: Vec2f) -&gt; Vec2f</td><td>191</td></tr>
+<tr><td class="sig">do vec2f_dot(read a: Vec2f, read b: Vec2f) -&gt; f64</td><td>192</td></tr>
+<tr><td class="sig">do vec2f_cross(read a: Vec2f, read b: Vec2f) -&gt; f64</td><td>193</td></tr>
+<tr><td class="sig">do vec2f_len_sq(read a: Vec2f) -&gt; f64</td><td>194</td></tr>
+<tr><td class="sig">do vec2f_len(read a: Vec2f) -&gt; f64</td><td>195</td></tr>
+<tr><td class="sig">do vec2f_dist_sq(read a: Vec2f, read b: Vec2f) -&gt; f64</td><td>196</td></tr>
+<tr><td class="sig">do vec2f_dist(read a: Vec2f, read b: Vec2f) -&gt; f64</td><td>201</td></tr>
+<tr><td class="sig">do vec2f_normalize(read a: Vec2f) -&gt; Vec2f</td><td>202</td></tr>
+<tr><td class="sig">do vec2f_lerp(read a: Vec2f, read b: Vec2f, auto t: f64) -&gt; Vec2f</td><td>207</td></tr>
+<tr><td class="sig">do vec2f_perp_left(read a: Vec2f) -&gt; Vec2f</td><td>210</td></tr>
+<tr><td class="sig">do vec2f_perp_right(read a: Vec2f) -&gt; Vec2f</td><td>211</td></tr>
+<tr><td class="sig">do vec2f_rotate(read a: Vec2f, auto rad: f64) -&gt; Vec2f</td><td>212</td></tr>
+<tr><td class="sig">do vec2f_reflect(read v: Vec2f, read n: Vec2f) -&gt; Vec2f</td><td>217</td></tr>
+<tr><td class="sig">do vec2f_project(read a: Vec2f, read onto: Vec2f) -&gt; Vec2f</td><td>221</td></tr>
+<tr><td class="sig">do vec2f_clamp_len(read a: Vec2f, auto max_len: f64) -&gt; Vec2f</td><td>227</td></tr>
+<tr><td class="sig">do vec2f_eq_eps(read a: Vec2f, read b: Vec2f, auto eps: f64) -&gt; bool</td><td>233</td></tr>
+<tr><td class="sig">do vec2f_add_to(edit dst: Vec2f, read src: Vec2f)</td><td>236</td></tr>
+<tr><td class="sig">do vec2f_sub_to(edit dst: Vec2f, read src: Vec2f)</td><td>237</td></tr>
+<tr><td class="sig">do vec2f_scale_by(edit dst: Vec2f, auto s: f64)</td><td>238</td></tr>
+<tr><td class="sig">do vec2f_normalize_inplace(edit dst: Vec2f)</td><td>239</td></tr>
+</tbody></table>
+<h2>Vec3f (f64)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do vec3f(auto x: f64, auto y: f64, auto z: f64) -&gt; Vec3f</td><td>247</td></tr>
+<tr><td class="sig">do vec3f_zero() -&gt; Vec3f</td><td>248</td></tr>
+<tr><td class="sig">do vec3f_add(read a: Vec3f, read b: Vec3f) -&gt; Vec3f</td><td>249</td></tr>
+<tr><td class="sig">do vec3f_sub(read a: Vec3f, read b: Vec3f) -&gt; Vec3f</td><td>250</td></tr>
+<tr><td class="sig">do vec3f_scale(read a: Vec3f, auto s: f64) -&gt; Vec3f</td><td>251</td></tr>
+<tr><td class="sig">do vec3f_dot(read a: Vec3f, read b: Vec3f) -&gt; f64</td><td>252</td></tr>
+<tr><td class="sig">do vec3f_cross(read a: Vec3f, read b: Vec3f) -&gt; Vec3f</td><td>253</td></tr>
+<tr><td class="sig">do vec3f_len_sq(read a: Vec3f) -&gt; f64</td><td>260</td></tr>
+<tr><td class="sig">do vec3f_len(read a: Vec3f) -&gt; f64</td><td>261</td></tr>
+<tr><td class="sig">do vec3f_dist(read a: Vec3f, read b: Vec3f) -&gt; f64</td><td>262</td></tr>
+<tr><td class="sig">do vec3f_normalize(read a: Vec3f) -&gt; Vec3f</td><td>268</td></tr>
+<tr><td class="sig">do vec3f_lerp(read a: Vec3f, read b: Vec3f, auto t: f64) -&gt; Vec3f</td><td>273</td></tr>
+<tr><td class="sig">do vec3f_reflect(read v: Vec3f, read n: Vec3f) -&gt; Vec3f</td><td>276</td></tr>
+<tr><td class="sig">do vec3f_add_to(edit dst: Vec3f, read src: Vec3f)</td><td>280</td></tr>
+<tr><td class="sig">do vec3f_scale_by(edit dst: Vec3f, auto s: f64)</td><td>281</td></tr>
+</tbody></table>
+<h2>Vec4f (f64)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do vec4f(auto x: f64, auto y: f64, auto z: f64, auto w: f64) -&gt; Vec4f</td><td>284</td></tr>
+<tr><td class="sig">do vec4f_dot(read a: Vec4f, read b: Vec4f) -&gt; f64</td><td>285</td></tr>
+<tr><td class="sig">do vec4f_len_sq(read a: Vec4f) -&gt; f64</td><td>286</td></tr>
+<tr><td class="sig">do vec4f_len(read a: Vec4f) -&gt; f64</td><td>287</td></tr>
+<tr><td class="sig">do vec4f_lerp(read a: Vec4f, read b: Vec4f, auto t: f64) -&gt; Vec4f</td><td>288</td></tr>
+</tbody></table>
+<h2>Rect (i64) &amp; Rectf (f64)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do rect_new(auto x: i64, auto y: i64, auto w: i64, auto h: i64) -&gt; Rect</td><td>293</td></tr>
+<tr><td class="sig">do rect_area(read r: Rect) -&gt; i64</td><td>294</td></tr>
+<tr><td class="sig">do rect_perimeter(read r: Rect) -&gt; i64</td><td>295</td></tr>
+<tr><td class="sig">do rect_left(read r: Rect) -&gt; i64</td><td>296</td></tr>
+<tr><td class="sig">do rect_right(read r: Rect) -&gt; i64</td><td>297</td></tr>
+<tr><td class="sig">do rect_top(read r: Rect) -&gt; i64</td><td>298</td></tr>
+<tr><td class="sig">do rect_bottom(read r: Rect) -&gt; i64</td><td>299</td></tr>
+<tr><td class="sig">do rect_center(read r: Rect) -&gt; Vec2</td><td>300</td></tr>
+<tr><td class="sig">do rect_contains(read r: Rect, read p: Vec2) -&gt; bool</td><td>301</td></tr>
+<tr><td class="sig">do rect_intersects(read a: Rect, read b: Rect) -&gt; bool</td><td>304</td></tr>
+<tr><td class="sig">do rect_intersection_area(read a: Rect, read b: Rect) -&gt; i64</td><td>307</td></tr>
+<tr><td class="sig">do rect_merge(read a: Rect, read b: Rect) -&gt; Rect</td><td>315</td></tr>
+<tr><td class="sig">do rect_expand(read r: Rect, auto pad: i64) -&gt; Rect</td><td>322</td></tr>
+<tr><td class="sig">do rect_translate(edit r: Rect, read d: Vec2)</td><td>325</td></tr>
+<tr><td class="sig">do rectf_new(auto x: f64, auto y: f64, auto w: f64, auto h: f64) -&gt; Rectf</td><td>327</td></tr>
+<tr><td class="sig">do rectf_area(read r: Rectf) -&gt; f64</td><td>328</td></tr>
+<tr><td class="sig">do rectf_intersects(read a: Rectf, read b: Rectf) -&gt; bool</td><td>329</td></tr>
+</tbody></table>
+<h2>Circle (i64) &amp; Circlef (f64)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do circle_new(auto x: i64, auto y: i64, auto r: i64) -&gt; Circle</td><td>334</td></tr>
+<tr><td class="sig">do circle_contains(read c: Circle, read p: Vec2) -&gt; bool</td><td>335</td></tr>
+<tr><td class="sig">do circle_intersects(read a: Circle, read b: Circle) -&gt; bool</td><td>340</td></tr>
+<tr><td class="sig">do circle_intersects_rect(read c: Circle, read r: Rect) -&gt; bool</td><td>346</td></tr>
+<tr><td class="sig">do circlef_new(auto x: f64, auto y: f64, auto r: f64) -&gt; Circlef</td><td>354</td></tr>
+<tr><td class="sig">do circlef_area(read c: Circlef) -&gt; f64</td><td>355</td></tr>
+<tr><td class="sig">do circlef_circum(read c: Circlef) -&gt; f64</td><td>356</td></tr>
+<tr><td class="sig">do circlef_intersects(read a: Circlef, read b: Circlef) -&gt; bool</td><td>357</td></tr>
+</tbody></table>
+<h2>Batch List&lt;Vec2&gt; Helpers</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do vec2_list_sum(read pts: List&lt;Vec2&gt;) -&gt; Vec2</td><td>365</td></tr>
+<tr><td class="sig">do vec2_list_translate(edit pts: List&lt;Vec2&gt;, read delta: Vec2)</td><td>376</td></tr>
+</tbody></table>
+<p><a href="stdlib.html">All libraries</a></p>
+</main>
+<footer>Stobx: memory safety declared as intent. Reference pages are generated from the shipped source signatures. <a href="llms.txt">llms.txt</a> · <a href="llms-full.txt">llms-full.txt</a></footer>
+<script src="assets/app.js"></script>
+</body>
+</html>

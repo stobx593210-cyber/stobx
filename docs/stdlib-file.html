@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>std/file | Stobx</title>
+<meta name="description" content="File system and streaming: buffered byte/text I/O, checksums, comparison, directories, single-pass file statistics.">
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="topin">
+<a class="logo" href="index.html">Stob<span>x</span></a>
+<nav><a href="index.html">Home</a><a href="learn.html">Learn</a><a href="language.html">Language</a><a href="intent.html">Intent</a><a href="examples.html">Examples</a><a href="stdlib.html">Stdlib</a><a href="cli.html">CLI & Targets</a><a href="diagnostics.html">Diagnostics</a><a href="internals.html">Internals</a><a href="ai.html">For AI</a><a href="faq.html">FAQ</a></nav>
+</div></header>
+<main>
+<h1>std/file</h1>
+<p class="lead">File system and streaming: buffered byte/text I/O, checksums, comparison, directories, single-pass file statistics.</p>
+<pre><code class="language-stobx">import "src/std/file.stobx";</code></pre>
+<p class="muted">1,124 lines · 120 functions · 16 extern C declarations · imports: <code>src/std/result.stobx</code></p>
+<h2>Types</h2><ul>
+<li><code>struct FileStats</code> <span class="muted small">line 108</span></li>
+<li><code>enum SeekOrigin</code> <span class="muted small">line 86</span></li>
+<li><code>enum OpenMode</code> <span class="muted small">line 92</span></li>
+<li><code>enum FileKind</code> <span class="muted small">line 101</span></li>
+</ul>
+<input class="search" id="sigsearch" type="search" placeholder="Filter signatures...">
+<h2>Error Codes, Native Tagged-Union Enums &amp; Structs</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do ferr_none() -&gt; i64</td><td>34</td></tr>
+<tr><td class="sig">do ferr_open() -&gt; i64</td><td>35</td></tr>
+<tr><td class="sig">do ferr_not_found() -&gt; i64</td><td>36</td></tr>
+<tr><td class="sig">do ferr_read() -&gt; i64</td><td>37</td></tr>
+<tr><td class="sig">do ferr_write() -&gt; i64</td><td>38</td></tr>
+<tr><td class="sig">do ferr_seek() -&gt; i64</td><td>39</td></tr>
+<tr><td class="sig">do ferr_close() -&gt; i64</td><td>40</td></tr>
+<tr><td class="sig">do ferr_remove() -&gt; i64</td><td>41</td></tr>
+<tr><td class="sig">do ferr_rename() -&gt; i64</td><td>42</td></tr>
+<tr><td class="sig">do ferr_mkdir() -&gt; i64</td><td>43</td></tr>
+<tr><td class="sig">do ferr_rmdir() -&gt; i64</td><td>44</td></tr>
+<tr><td class="sig">do ferr_invalid_handle() -&gt; i64</td><td>45</td></tr>
+<tr><td class="sig">do ferr_empty() -&gt; i64</td><td>46</td></tr>
+<tr><td class="sig">do ferr_permission() -&gt; i64</td><td>47</td></tr>
+<tr><td class="sig">do ferr_mismatch() -&gt; i64</td><td>48</td></tr>
+<tr><td class="sig">do ferr_invalid_arg() -&gt; i64</td><td>49</td></tr>
+<tr><td class="sig">do ferr_eof() -&gt; i64</td><td>50</td></tr>
+<tr><td class="sig">do ferr_name(code: i64) -&gt; string</td><td>52</td></tr>
+<tr><td class="sig">do ferr_is_not_found(code: i64) -&gt; bool</td><td>73</td></tr>
+<tr><td class="sig">do ferr_is_io(code: i64) -&gt; bool</td><td>74</td></tr>
+<tr><td class="sig">do ferr_is_permission(code: i64) -&gt; bool</td><td>78</td></tr>
+<tr><td class="sig">do file_err_str(r: ResultI64) -&gt; string</td><td>79</td></tr>
+</tbody></table>
+<h2>Result/Option Helpers &amp; Mode Converters (100% Pure Safe)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do seek_origin_code(origin: SeekOrigin) -&gt; i32</td><td>125</td></tr>
+<tr><td class="sig">do open_mode_str(mode: OpenMode) -&gt; string</td><td>133</td></tr>
+<tr><td class="sig">do byte_is_whitespace(b: i64) -&gt; bool</td><td>144</td></tr>
+<tr><td class="sig">do byte_is_newline(b: i64) -&gt; bool</td><td>151</td></tr>
+<tr><td class="sig">do byte_is_digit(b: i64) -&gt; bool</td><td>155</td></tr>
+<tr><td class="sig">do byte_is_upper(b: i64) -&gt; bool</td><td>159</td></tr>
+<tr><td class="sig">do byte_is_lower(b: i64) -&gt; bool</td><td>163</td></tr>
+<tr><td class="sig">do byte_is_alpha(b: i64) -&gt; bool</td><td>167</td></tr>
+<tr><td class="sig">do byte_is_alnum(b: i64) -&gt; bool</td><td>171</td></tr>
+<tr><td class="sig">do byte_is_hex_digit(b: i64) -&gt; bool</td><td>175</td></tr>
+<tr><td class="sig">do byte_is_printable(b: i64) -&gt; bool</td><td>182</td></tr>
+<tr><td class="sig">do byte_is_control(b: i64) -&gt; bool</td><td>186</td></tr>
+<tr><td class="sig">do byte_is_punctuation(b: i64) -&gt; bool</td><td>190</td></tr>
+<tr><td class="sig">do byte_to_lower(b: i64) -&gt; i64</td><td>194</td></tr>
+<tr><td class="sig">do byte_to_upper(b: i64) -&gt; i64</td><td>199</td></tr>
+</tbody></table>
+<h2>Low-Level Safe-Wrapped Handle API (raw do boundary)</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">raw do file_str_len(s: string) -&gt; i64</td><td>208</td></tr>
+<tr><td class="sig">raw do file_open_raw(path: string, mode: string) -&gt; ResultI64</td><td>214</td></tr>
+<tr><td class="sig">do file_open(path: string, mode: OpenMode) -&gt; ResultI64</td><td>223</td></tr>
+<tr><td class="sig">do file_open_read(path: string) -&gt; ResultI64</td><td>227</td></tr>
+<tr><td class="sig">do file_open_write(path: string) -&gt; ResultI64</td><td>231</td></tr>
+<tr><td class="sig">do file_open_append(path: string) -&gt; ResultI64</td><td>235</td></tr>
+<tr><td class="sig">do file_open_rw(path: string) -&gt; ResultI64</td><td>239</td></tr>
+<tr><td class="sig">do file_handle_valid(fp: i64) -&gt; bool</td><td>243</td></tr>
+<tr><td class="sig">raw do file_close(fp: i64) -&gt; ResultBool</td><td>247</td></tr>
+<tr><td class="sig">raw do file_flush(fp: i64) -&gt; ResultBool</td><td>255</td></tr>
+<tr><td class="sig">raw do file_seek_code(fp: i64, offset: i64, orig: i32) -&gt; ResultBool</td><td>263</td></tr>
+<tr><td class="sig">do file_seek(fp: i64, offset: i64, origin: SeekOrigin) -&gt; ResultBool</td><td>270</td></tr>
+<tr><td class="sig">do file_seek_start(fp: i64, offset: i64) -&gt; ResultBool</td><td>274</td></tr>
+<tr><td class="sig">do file_seek_current(fp: i64, offset: i64) -&gt; ResultBool</td><td>278</td></tr>
+<tr><td class="sig">do file_seek_end(fp: i64, offset: i64) -&gt; ResultBool</td><td>282</td></tr>
+<tr><td class="sig">do file_rewind(fp: i64) -&gt; ResultBool</td><td>286</td></tr>
+<tr><td class="sig">raw do file_tell(fp: i64) -&gt; ResultI64</td><td>290</td></tr>
+<tr><td class="sig">raw do file_eof(fp: i64) -&gt; bool</td><td>298</td></tr>
+<tr><td class="sig">raw do file_has_error(fp: i64) -&gt; bool</td><td>305</td></tr>
+<tr><td class="sig">do file_handle_size(fp: i64) -&gt; ResultI64</td><td>312</td></tr>
+</tbody></table>
+<h2>Byte &amp; Text Streaming I/O</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">raw do file_read_byte(fp: i64) -&gt; OptionI64</td><td>328</td></tr>
+<tr><td class="sig">raw do file_write_byte(fp: i64, b: i64) -&gt; ResultBool</td><td>336</td></tr>
+<tr><td class="sig">raw do file_write_str(fp: i64, s: string) -&gt; ResultI64</td><td>345</td></tr>
+<tr><td class="sig">do file_write_newline(fp: i64) -&gt; ResultBool</td><td>357</td></tr>
+<tr><td class="sig">do file_write_space(fp: i64) -&gt; ResultBool</td><td>361</td></tr>
+<tr><td class="sig">do file_write_tab(fp: i64) -&gt; ResultBool</td><td>365</td></tr>
+<tr><td class="sig">do file_write_line(fp: i64, s: string) -&gt; ResultI64</td><td>369</td></tr>
+<tr><td class="sig">do file_write_repeat_byte(fp: i64, b: i64, count: i64) -&gt; ResultI64</td><td>377</td></tr>
+<tr><td class="sig">do file_write_bytes(fp: i64, read data: List&lt;i64&gt;) -&gt; ResultI64</td><td>389</td></tr>
+<tr><td class="sig">do file_read_bytes_into(fp: i64, edit out: List&lt;i64&gt;, max_bytes: i64) -&gt; ResultI64</td><td>401</td></tr>
+<tr><td class="sig">do file_read_all_into(fp: i64, edit out: List&lt;i64&gt;) -&gt; ResultI64</td><td>414</td></tr>
+<tr><td class="sig">do file_skip_bytes(fp: i64, count: i64) -&gt; ResultI64</td><td>426</td></tr>
+<tr><td class="sig">do file_skip_until_byte(fp: i64, target: i64) -&gt; ResultI64</td><td>437</td></tr>
+<tr><td class="sig">do file_skip_line(fp: i64) -&gt; ResultI64</td><td>451</td></tr>
+</tbody></table>
+<h2>High-Level One-Shot File System Operations</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">raw do file_exists(path: string) -&gt; bool</td><td>459</td></tr>
+<tr><td class="sig">do file_not_exists(path: string) -&gt; bool</td><td>465</td></tr>
+<tr><td class="sig">raw do file_is_readable(path: string) -&gt; bool</td><td>469</td></tr>
+<tr><td class="sig">raw do file_is_writable(path: string) -&gt; bool</td><td>475</td></tr>
+<tr><td class="sig">raw do file_is_executable(path: string) -&gt; bool</td><td>481</td></tr>
+<tr><td class="sig">raw do file_remove(path: string) -&gt; ResultBool</td><td>487</td></tr>
+<tr><td class="sig">raw do file_rename(old_path: string, new_path: string) -&gt; ResultBool</td><td>494</td></tr>
+<tr><td class="sig">do file_move(old_path: string, new_path: string) -&gt; ResultBool</td><td>501</td></tr>
+<tr><td class="sig">do file_size(path: string) -&gt; ResultI64</td><td>505</td></tr>
+<tr><td class="sig">do file_is_empty(path: string) -&gt; ResultBool</td><td>515</td></tr>
+<tr><td class="sig">do file_touch(path: string) -&gt; ResultBool</td><td>521</td></tr>
+<tr><td class="sig">do file_truncate(path: string) -&gt; ResultBool</td><td>528</td></tr>
+<tr><td class="sig">do file_write_all_str(path: string, content: string) -&gt; ResultI64</td><td>535</td></tr>
+<tr><td class="sig">do file_append_str(path: string, content: string) -&gt; ResultI64</td><td>545</td></tr>
+<tr><td class="sig">do file_append_line(path: string, content: string) -&gt; ResultI64</td><td>555</td></tr>
+<tr><td class="sig">do file_write_all_bytes(path: string, read data: List&lt;i64&gt;) -&gt; ResultI64</td><td>565</td></tr>
+<tr><td class="sig">do file_append_bytes(path: string, read data: List&lt;i64&gt;) -&gt; ResultI64</td><td>575</td></tr>
+<tr><td class="sig">do file_read_all_bytes(path: string, edit out: List&lt;i64&gt;) -&gt; ResultI64</td><td>585</td></tr>
+<tr><td class="sig">do file_copy(src_path: string, dst_path: string) -&gt; ResultI64</td><td>595</td></tr>
+<tr><td class="sig">do file_copy_head(src_path: string, dst_path: string, max_bytes: i64) -&gt; ResultI64</td><td>626</td></tr>
+<tr><td class="sig">do file_copy_range(src_path: string, dst_path: string, start_offset: i64, length: i64) -&gt; ResultI64</td><td>650</td></tr>
+</tbody></table>
+<h2>Text Analytics, Scanning &amp; Checksums</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do file_count_bytes(path: string) -&gt; ResultI64</td><td>679</td></tr>
+<tr><td class="sig">do file_count_byte(path: string, target: i64) -&gt; ResultI64</td><td>694</td></tr>
+<tr><td class="sig">do file_count_lines(path: string) -&gt; ResultI64</td><td>709</td></tr>
+<tr><td class="sig">do file_count_words(path: string) -&gt; ResultI64</td><td>732</td></tr>
+<tr><td class="sig">do file_count_spaces(path: string) -&gt; ResultI64</td><td>756</td></tr>
+<tr><td class="sig">do file_count_tabs(path: string) -&gt; ResultI64</td><td>760</td></tr>
+<tr><td class="sig">do file_count_digits(path: string) -&gt; ResultI64</td><td>764</td></tr>
+<tr><td class="sig">do file_count_alpha(path: string) -&gt; ResultI64</td><td>779</td></tr>
+<tr><td class="sig">do file_count_upper(path: string) -&gt; ResultI64</td><td>794</td></tr>
+<tr><td class="sig">do file_count_lower(path: string) -&gt; ResultI64</td><td>809</td></tr>
+<tr><td class="sig">do file_count_punctuation(path: string) -&gt; ResultI64</td><td>824</td></tr>
+<tr><td class="sig">do file_find_first_byte(path: string, target: i64) -&gt; OptionI64</td><td>839</td></tr>
+<tr><td class="sig">do file_has_byte(path: string, target: i64) -&gt; bool</td><td>858</td></tr>
+<tr><td class="sig">do file_checksum_sum(path: string) -&gt; ResultI64</td><td>862</td></tr>
+<tr><td class="sig">do file_checksum_xor(path: string) -&gt; ResultI64</td><td>877</td></tr>
+<tr><td class="sig">do file_checksum_fnv1a(path: string) -&gt; ResultI64</td><td>895</td></tr>
+<tr><td class="sig">do file_max_line_len(path: string) -&gt; ResultI64</td><td>912</td></tr>
+</tbody></table>
+<h2>File Comparison, Verification &amp; Diff</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do file_same_size(path_a: string, path_b: string) -&gt; ResultBool</td><td>939</td></tr>
+<tr><td class="sig">do file_diff_first_offset(path_a: string, path_b: string) -&gt; OptionI64</td><td>947</td></tr>
+<tr><td class="sig">do file_equals(path_a: string, path_b: string) -&gt; ResultBool</td><td>986</td></tr>
+<tr><td class="sig">do file_verify_checksum(path: string, expected_sum: i64) -&gt; ResultBool</td><td>999</td></tr>
+<tr><td class="sig">do file_verify_fnv1a(path: string, expected_hash: i64) -&gt; ResultBool</td><td>1005</td></tr>
+</tbody></table>
+<h2>Directory Operations</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">raw do dir_create(path: string) -&gt; ResultBool</td><td>1015</td></tr>
+<tr><td class="sig">raw do dir_remove(path: string) -&gt; ResultBool</td><td>1022</td></tr>
+<tr><td class="sig">do dir_exists(path: string) -&gt; bool</td><td>1029</td></tr>
+<tr><td class="sig">do dir_ensure(path: string) -&gt; ResultBool</td><td>1033</td></tr>
+</tbody></table>
+<h2>Single-Pass FileStats Profiler</h2>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">do file_stats_empty() -&gt; FileStats</td><td>1042</td></tr>
+<tr><td class="sig">do file_stats_of(path: string, edit st: FileStats) -&gt; ResultBool</td><td>1057</td></tr>
+</tbody></table>
+<h2>Extern C declarations</h2><p class="muted">Private FFI surface. Calls go through <code>raw do</code> wrappers; the public API above is safe.</p>
+<table><thead><tr><th>Signature</th><th>Line</th></tr></thead><tbody>
+<tr><td class="sig">extern do fopen(path: string, mode: string) -&gt; i64</td><td>13</td></tr>
+<tr><td class="sig">extern do fclose(fp: i64) -&gt; i32</td><td>14</td></tr>
+<tr><td class="sig">extern do fflush(fp: i64) -&gt; i32</td><td>15</td></tr>
+<tr><td class="sig">extern do fgetc(fp: i64) -&gt; i32</td><td>16</td></tr>
+<tr><td class="sig">extern do fputc(ch: i32, fp: i64) -&gt; i32</td><td>17</td></tr>
+<tr><td class="sig">extern do fputs(s: string, fp: i64) -&gt; i32</td><td>18</td></tr>
+<tr><td class="sig">extern do fseek(fp: i64, offset: i64, origin: i32) -&gt; i32</td><td>19</td></tr>
+<tr><td class="sig">extern do ftell(fp: i64) -&gt; i64</td><td>20</td></tr>
+<tr><td class="sig">extern do feof(fp: i64) -&gt; i32</td><td>21</td></tr>
+<tr><td class="sig">extern do ferror(fp: i64) -&gt; i32</td><td>22</td></tr>
+<tr><td class="sig">extern do remove(path: string) -&gt; i32</td><td>23</td></tr>
+<tr><td class="sig">extern do rename(old_path: string, new_path: string) -&gt; i32</td><td>24</td></tr>
+<tr><td class="sig">extern do access(path: string, mode: i32) -&gt; i32</td><td>25</td></tr>
+<tr><td class="sig">extern do mkdir(path: string, mode: i32) -&gt; i32</td><td>26</td></tr>
+<tr><td class="sig">extern do rmdir(path: string) -&gt; i32</td><td>27</td></tr>
+<tr><td class="sig">extern do strlen(s: string) -&gt; i64</td><td>28</td></tr>
+</tbody></table>
+<p><a href="stdlib.html">All libraries</a></p>
+</main>
+<footer>Stobx: memory safety declared as intent. Reference pages are generated from the shipped source signatures. <a href="llms.txt">llms.txt</a> · <a href="llms-full.txt">llms-full.txt</a></footer>
+<script src="assets/app.js"></script>
+</body>
+</html>
