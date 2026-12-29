@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://stobx-lang.org/index.html</loc></url>
+  <url><loc>https://stobx-lang.org/learn.html</loc></url>
+  <url><loc>https://stobx-lang.org/language.html</loc></url>
+  <url><loc>https://stobx-lang.org/intent.html</loc></url>
+  <url><loc>https://stobx-lang.org/examples.html</loc></url>
+  <url><loc>https://stobx-lang.org/stdlib.html</loc></url>
+  <url><loc>https://stobx-lang.org/cli.html</loc></url>
+  <url><loc>https://stobx-lang.org/diagnostics.html</loc></url>
+  <url><loc>https://stobx-lang.org/internals.html</loc></url>
+  <url><loc>https://stobx-lang.org/ai.html</loc></url>
+  <url><loc>https://stobx-lang.org/faq.html</loc></url>
+  <url><loc>https://stobx-lang.org/stdlib-file.html</loc></url>
+  <url><loc>https://stobx-lang.org/stdlib-input.html</loc></url>
+  <url><loc>https://stobx-lang.org/stdlib-list.html</loc></url>
+  <url><loc>https://stobx-lang.org/stdlib-map.html</loc></url>
+  <url><loc>https://stobx-lang.org/stdlib-math.html</loc></url>
+  <url><loc>https://stobx-lang.org/stdlib-random.html</loc></url>
+  <url><loc>https://stobx-lang.org/stdlib-result.html</loc></url>
+  <url><loc>https://stobx-lang.org/stdlib-string.html</loc></url>
+  <url><loc>https://stobx-lang.org/stdlib-sys.html</loc></url>
+  <url><loc>https://stobx-lang.org/stdlib-time.html</loc></url>
+  <url><loc>https://stobx-lang.org/stdlib-vec.html</loc></url>
+  <url><loc>https://stobx-lang.org/stdlib-compiler-diag.html</loc></url>
+  <url><loc>https://stobx-lang.org/stdlib-compiler-lexer.html</loc></url>
+  <url><loc>https://stobx-lang.org/stdlib-compiler-parser.html</loc></url>
+</urlset>

@@ -1,0 +1,2224 @@
+# Stobx
+
+> Stobx is a compiled systems language with Intent Ownership. Programmers declare
+> what a function intends to do with each value (read / edit / own / auto)
+> instead of writing borrow symbols or lifetimes. The compiler synthesizes and
+> verifies the ownership contract, then lowers through LLVM to a native
+> executable for Windows, Linux or Android with one command.
+
+This file is the complete rulebook for writing Stobx. Follow it exactly.
+For every standard library signature, read llms-full.txt.
+Never invent functions: only call built-ins listed here or signatures from
+llms-full.txt. If a needed function does not exist, write it.
+
+## Build commands
+
+    stobx run app.stobx
+    stobx check app.stobx
+    stobx check app.stobx --strict-intent
+    stobx explain app.stobx
+    stobx fix app.stobx
+    stobx build app.stobx --target windows -o app.exe
+    stobx build app.stobx --target linux   -o app
+    stobx build app.stobx --target android -o app
+    stobx build app.stobx --target android-armv7 -o app
+    stobx targets
+
+Targets: windows = x86_64-pc-windows-gnu (.exe appended if missing),
+linux = x86_64-unknown-linux-gnu, android = aarch64-linux-android24.
+Any LLVM triple may be passed as --target. Extra linker args: --link -lraylib
+(repeatable). Compiler flags: --run --explain --strict-intent --fix --no-fix
+--target T -o OUT --link ARGS.
+
+## Program shape
+
+    import "src/std/result.stobx";
+    import "src/std/string.stobx";
+    import "src/std/list.stobx";
+
+    do main() -> i32 {
+        pri("hello from stobx");
+        return 0;
+    }
+
+- Entry point: do main() -> i32, return is the exit code.
+- pri(expr); prints one string, number or bool. It is a statement.
+- Imports name a file path and end with a semicolon. Imported declarations are
+  available unqualified. Files load once; cycles are rejected.
+- Scoped import also exists: import std::string; resolves to std/string.stobx.
+  Prefer the string-path form; that is what the libraries use.
+
+## HARD RULES: never write these
+
+- Never write & or &mut borrows. Error I010.
+- Never write lifetime annotations like <'a> or &'a T. Error I010.
+- Never write * dereference. Error I010.
+- Never write Rust syntax: fn, impl blocks with &self, println!, vec![],
+  Option<T> as a library type, Result<T, E>, .unwrap() chains, closures with
+  |x|, for x in y, ranges a..b, pub, mod, use, crate, trait objects dyn.
+- Never write C syntax: printf as the print mechanism, malloc/free in safe
+  code, pointers in safe APIs, header includes.
+- Never call a stdlib function that is not in llms-full.txt.
+
+## Intent Ownership (the core model)
+
+Parameter intent, one word before the parameter name:
+
+    do list_sum(read v: List<i64>) -> i64     // borrow, look only
+    do fill(edit b: Box, n: i64)              // borrow, may modify
+    do consume(own v: List<i64>) -> i64       // ownership moves in
+    do clamp_i64(auto v: i64, auto lo: i64, auto hi: i64) -> i64
+    do add(a: i64, b: i64) -> i64             // no word: by value
+
+- read: body must not mutate or move the parameter.
+- edit: body may mutate, must not move it away. Caller passes a mut variable.
+- own: caller value is moved; using it afterwards is error O001.
+- auto: compiler infers. Mutated parameter becomes edit-like, read-only
+  non-copy becomes read-like, copy types (integers, floats, bool, char)
+  stay by value.
+- Call sites are always plain: fill(b, 5). The compiler auto-borrows.
+  Never write fill(&b, 5) or fill(&mut b, 5).
+
+Function-level intent, words before do:
+
+    read do f(...)    // modifies and moves nothing (violation I001)
+    edit do f(...)    // may modify, may not move params (I002)
+    own do f(...)     // non-copy params taken by ownership
+    auto do f(...)    // contract synthesized (I004 under --strict-intent)
+    task do f(...)    // thread-safe task, no unsafe/raw inside (I005)
+    raw do f(...)     // unsafe/extern boundary (I006/I007, symmetric)
+    async do f(...)   // may contain await (A001/A002)
+    task raw do f(...)// combined words are allowed
+
+- Returning a reference to a local: I003.
+- unsafe { } is where a dangerous operation happens. raw do is the sign on
+  the function containing it. Unsafe work without raw is I007; raw with no
+  unsafe work inside is I006. Both are errors.
+- Extern C calls belong inside unsafe { } in a raw do function. Public
+  wrappers are plain safe do functions.
+- task_spawn arguments are Send-checked (O120/O121). Borrowed or pointer
+  arguments to tasks are rejected.
+
+## Syntax
+
+Variables:
+    let x: i64 = 42;
+    let mut total: i64 = 0;
+    const LIMIT: i64 = 100;
+    static mut counter: i64 = 0;
+
+Types: i8 i16 i32 i64 isize, u8 u16 u32 u64 usize, f32 f64, bool, char,
+void, string, List<T>, [T; N], [T], struct names, enum names,
+generic Name<A, B>, function type do(i64) -> i64, alias: type Name = T;
+Casts are explicit: v.len() as i64, x as f64. len() returns u64.
+Comments: // line and /* block */. Numbers: 0x, 0b, single _ separators.
+Strings support escapes including \xHH and \u{...}. Char literals: 'a'.
+
+Functions:
+    do name(params) -> type { body }
+    do name(params) { body }            // returns void
+    do name<T>(auto x: T) -> T { return x; }
+    do name<T: Show>(auto x: T) -> string { ... }   // trait bound
+    do forward(x: i64) -> i64;           // forward declaration
+
+Control flow (conditions parenthesized, logic spelled out):
+    if (x < 0) { } else if (x == 0) { } else { }
+    while (i < 10 and not done) { i = i + 1; }
+    for (let mut j: i64 = 0; j < 3; j = j + 1) { pri(j); }
+    loop { break; }
+    // and, or, not. continue and break inside loops. return expr;
+
+Operators by precedence: call/index/field/try(?), unary - + ~ not ! await,
+cast as, * / %, + -, << >>, < > <= >=, == !=, &, ^, |, and, or,
+assignment = += -= *= /= %= <<= >>= &= |= ^=.
+Array literal [1, 2, 3]. Struct literal Vec2 { x: 1, y: 2 }.
+expr? early-returns null on pointer/string operands. sizeof is an expression.
+
+Structs (fields separated by commas or semicolons, both appear in stdlib):
+    struct Box { xs: List<i64>, tag: i64 }
+    let mut b: Box = Box { xs: List::new(), tag: 1 };
+    b.tag = 2;
+    b.xs.push(99);
+
+Enums are tagged unions, one payload type per variant:
+    enum OptionI64 { Some(i64), None }
+    enum Ordering { Less, Equal, Greater }
+    let o: OptionI64 = OptionI64::Some(7);
+
+Match is an exhaustive expression; arms use =>; _ is wildcard:
+    return match o {
+        OptionI64::Some(v) => v,
+        OptionI64::None => fallback
+    };
+
+Traits and impl:
+    trait Show { do show(self) -> string; }
+    impl Show for Vec2 { do show(self) -> string { return "vec2"; } }
+    impl Vec2 { do zero() -> Vec2 { return Vec2 { x: 0, y: 0 }; } }
+
+Lists:
+    let mut v: List<i64> = List::new();
+    v.push(10);
+    let first: i64 = v[0];
+    let count: i64 = (v.len() as i64);
+    let last: i64 = v.pop();
+
+Built-ins (complete list):
+    pri(expr);                       print statement
+    List::new()                      empty list, element type from context
+    v.push(x) v.pop() v.len() v[i]   len() returns u64
+    len(x)                           string or list length, u64
+    slice(s, start, end)             string slice
+    str_len(s) str_byte_at(s, i) str_from_bytes(v) str_is_null(s)
+    task_spawn(f, arg) task_join(id) task_sleep_ms(n) task_tid()
+    mono_ns() last_errno()
+
+Macros and comptime:
+    macro twice(x) { (x) + (x) }
+    let a: i64 = twice!(21);
+    let b: i64 = comptime(6 * 7);
+
+C interop:
+    extern do strlen(s: string) -> i64;
+    raw do c_len(s: string) -> i64 { unsafe { return strlen(s); } }
+    do safe_len(s: string) -> i64 { return c_len(s); }
+
+## Standard library map
+
+1231 public functions. Import by path, call unqualified.
+Full signatures: llms-full.txt.
+
+- src/std/result.stobx (212 fns)
+  ResultI64/I32/F64/Bool/Str, OptionI64/I32/F64/Bool/Str, Ordering,
+  EitherI64, ValidationI64, TriState, BoundI64, checked arithmetic,
+  validators. Constructors: opt_i64_some, res_i64_ok, res_i64_err.
+  Access: opt_i64_unwrap_or(o, fallback), res_i64_unwrap_or(r, fallback).
+- src/std/string.stobx: UTF-8, StringBuilder (sb_new, sb_push_str,
+  sb_push_i64, sb_build), s_trim, s_contains, s_replace_all, hashing,
+  strict parsing. Search returns OptionI64, never -1.
+- src/std/list.stobx: list_sum, list_filter_gt, sorting, searching, set
+  operations for List<i64>, plus List<i32> and List<f64> suites.
+- src/std/map.stobx: HashMap string -> i64. map_new, map_insert, map_get,
+  map_contains, map_count_words.
+- src/std/math.stobx: zero-libm math. clamp_i64, sqrt_f64, sin_f64,
+  math_pi, complex numbers, Mat2, statistics.
+- src/std/vec.stobx: Vec2/3/4 i64 and f64, Rect, Circle. vec2_add.
+- src/std/random.stobx: Rng, rng_new, rng_reseed, rng_dice, shuffle,
+  weighted choice, noise.
+- src/std/file.stobx: files, streaming, checksums, directories, FileStats.
+- src/std/input.stobx: prompt_i64, prompt_line_into, strict parsing,
+  validators. Parsing rejects trailing junk like "12abc".
+- src/std/sys.stobx: env_get, env_get_or, glob_match, CLI arg helpers,
+  atomic write, processes.
+- src/std/time.stobx: clocks, durations, stopwatch, date_make, calendar.
+- src/std/compiler/diag.stobx, lexer.stobx, parser.stobx: compiler tooling
+  libraries written in Stobx (276 functions).
+
+Safety split: result, string, list, map, math, vec, random contain zero
+unsafe, zero raw, zero extern. file, input, sys, time fence C calls behind
+raw do and expose safe APIs. Imitate that pattern.
+
+## Error codes you will meet
+
+I001 read function modifies/moves. I002 edit function moves.
+I003 return reference to local. I004 auto under --strict-intent.
+I005 task uses unsafe/raw. I006 raw with no unsafe work.
+I007 unsafe work without raw. I010 legacy & / &mut / lifetime / * syntax.
+O001 use after move. O002 partial move. O003 conditional move.
+O006 moved in previous loop iteration. O101 borrow conflict.
+O102 move while borrowed. O108 conflicting borrows in one call.
+O120/O121 not Send/Sync for tasks. T001 missing trait method.
+T002 bound not satisfied. A001 await outside async. A002 borrow across await.
+L001 invalid character. L002 unterminated literal. L005 invalid UTF-8.
+P001 unexpected token. P002 missing delimiter. C001 undefined name.
+C004 argument mismatch. C005 type mismatch. C009 missing return.
+C013 duplicate declaration. C015 non-exhaustive match. C016 cyclic alias.
+M001 malformed macro. M002 macro recursion. M003 macro arity.
+
+## Style that matches the shipped code
+
+- Prefer while loops with an explicit index for list and string scanning.
+- Cast len() results: (v.len() as i64) before comparing with i64.
+- Return Result/Option types from fallible library functions, not sentinels.
+- Name functions with a library prefix: list_, s_, sb_, map_, rng_, opt_,
+  res_, file_, env_, date_, vec2_.
+- Keep raw/unsafe surface minimal and wrap it immediately.
+- Write intent on parameters of library functions: read for queries,
+  edit for mutators, auto for copy scalars.
+
+## Complete example
+
+    import "src/std/result.stobx";
+    import "src/std/list.stobx";
+
+    struct Box { xs: List<i64>, tag: i64 }
+
+    do fill(edit b: Box, n: i64) {
+        let mut tmp: List<i64> = List::new();
+        let mut i: i64 = 0;
+        while (i < n) { tmp.push(i + 1); i = i + 1; }
+        b.xs = tmp;
+    }
+
+    do main() -> i32 {
+        let mut b: Box = Box { xs: List::new(), tag: 1 };
+        fill(b, 5);
+        pri(list_sum(b.xs));
+        let o: OptionI64 = opt_i64_some(7);
+        pri(opt_i64_unwrap_or(o, 0));
+        return 0;
+    }
+
+## Docs
+
+- Learn: learn.html
+- Language reference: language.html
+- Intent Ownership: intent.html
+- Examples: examples.html
+- Standard library: stdlib.html
+- CLI and targets: cli.html
+- Diagnostics: diagnostics.html
+- Full signatures: llms-full.txt
+
+
+# Full standard library signatures
+Generated from the shipped source. Line numbers refer to each file.
+
+## src/std/file.stobx (1124 lines, 120 functions)
+import "src/std/file.stobx";
+Imports: src/std/result.stobx
+struct FileStats  // line 108
+enum SeekOrigin  // line 86
+enum OpenMode  // line 92
+enum FileKind  // line 101
+
+### Error Codes, Native Tagged-Union Enums & Structs
+do ferr_none() -> i64  // 34
+do ferr_open() -> i64  // 35
+do ferr_not_found() -> i64  // 36
+do ferr_read() -> i64  // 37
+do ferr_write() -> i64  // 38
+do ferr_seek() -> i64  // 39
+do ferr_close() -> i64  // 40
+do ferr_remove() -> i64  // 41
+do ferr_rename() -> i64  // 42
+do ferr_mkdir() -> i64  // 43
+do ferr_rmdir() -> i64  // 44
+do ferr_invalid_handle() -> i64  // 45
+do ferr_empty() -> i64  // 46
+do ferr_permission() -> i64  // 47
+do ferr_mismatch() -> i64  // 48
+do ferr_invalid_arg() -> i64  // 49
+do ferr_eof() -> i64  // 50
+do ferr_name(code: i64) -> string  // 52
+do ferr_is_not_found(code: i64) -> bool  // 73
+do ferr_is_io(code: i64) -> bool  // 74
+do ferr_is_permission(code: i64) -> bool  // 78
+do file_err_str(r: ResultI64) -> string  // 79
+
+### Result/Option Helpers & Mode Converters (100% Pure Safe)
+do seek_origin_code(origin: SeekOrigin) -> i32  // 125
+do open_mode_str(mode: OpenMode) -> string  // 133
+do byte_is_whitespace(b: i64) -> bool  // 144
+do byte_is_newline(b: i64) -> bool  // 151
+do byte_is_digit(b: i64) -> bool  // 155
+do byte_is_upper(b: i64) -> bool  // 159
+do byte_is_lower(b: i64) -> bool  // 163
+do byte_is_alpha(b: i64) -> bool  // 167
+do byte_is_alnum(b: i64) -> bool  // 171
+do byte_is_hex_digit(b: i64) -> bool  // 175
+do byte_is_printable(b: i64) -> bool  // 182
+do byte_is_control(b: i64) -> bool  // 186
+do byte_is_punctuation(b: i64) -> bool  // 190
+do byte_to_lower(b: i64) -> i64  // 194
+do byte_to_upper(b: i64) -> i64  // 199
+
+### Low-Level Safe-Wrapped Handle API (raw do boundary)
+raw do file_str_len(s: string) -> i64  // 208
+raw do file_open_raw(path: string, mode: string) -> ResultI64  // 214
+do file_open(path: string, mode: OpenMode) -> ResultI64  // 223
+do file_open_read(path: string) -> ResultI64  // 227
+do file_open_write(path: string) -> ResultI64  // 231
+do file_open_append(path: string) -> ResultI64  // 235
+do file_open_rw(path: string) -> ResultI64  // 239
+do file_handle_valid(fp: i64) -> bool  // 243
+raw do file_close(fp: i64) -> ResultBool  // 247
+raw do file_flush(fp: i64) -> ResultBool  // 255
+raw do file_seek_code(fp: i64, offset: i64, orig: i32) -> ResultBool  // 263
+do file_seek(fp: i64, offset: i64, origin: SeekOrigin) -> ResultBool  // 270
+do file_seek_start(fp: i64, offset: i64) -> ResultBool  // 274
+do file_seek_current(fp: i64, offset: i64) -> ResultBool  // 278
+do file_seek_end(fp: i64, offset: i64) -> ResultBool  // 282
+do file_rewind(fp: i64) -> ResultBool  // 286
+raw do file_tell(fp: i64) -> ResultI64  // 290
+raw do file_eof(fp: i64) -> bool  // 298
+raw do file_has_error(fp: i64) -> bool  // 305
+do file_handle_size(fp: i64) -> ResultI64  // 312
+
+### Byte & Text Streaming I/O
+raw do file_read_byte(fp: i64) -> OptionI64  // 328
+raw do file_write_byte(fp: i64, b: i64) -> ResultBool  // 336
+raw do file_write_str(fp: i64, s: string) -> ResultI64  // 345
+do file_write_newline(fp: i64) -> ResultBool  // 357
+do file_write_space(fp: i64) -> ResultBool  // 361
+do file_write_tab(fp: i64) -> ResultBool  // 365
+do file_write_line(fp: i64, s: string) -> ResultI64  // 369
+do file_write_repeat_byte(fp: i64, b: i64, count: i64) -> ResultI64  // 377
+do file_write_bytes(fp: i64, read data: List<i64>) -> ResultI64  // 389
+do file_read_bytes_into(fp: i64, edit out: List<i64>, max_bytes: i64) -> ResultI64  // 401
+do file_read_all_into(fp: i64, edit out: List<i64>) -> ResultI64  // 414
+do file_skip_bytes(fp: i64, count: i64) -> ResultI64  // 426
+do file_skip_until_byte(fp: i64, target: i64) -> ResultI64  // 437
+do file_skip_line(fp: i64) -> ResultI64  // 451
+
+### High-Level One-Shot File System Operations
+raw do file_exists(path: string) -> bool  // 459
+do file_not_exists(path: string) -> bool  // 465
+raw do file_is_readable(path: string) -> bool  // 469
+raw do file_is_writable(path: string) -> bool  // 475
+raw do file_is_executable(path: string) -> bool  // 481
+raw do file_remove(path: string) -> ResultBool  // 487
+raw do file_rename(old_path: string, new_path: string) -> ResultBool  // 494
+do file_move(old_path: string, new_path: string) -> ResultBool  // 501
+do file_size(path: string) -> ResultI64  // 505
+do file_is_empty(path: string) -> ResultBool  // 515
+do file_touch(path: string) -> ResultBool  // 521
+do file_truncate(path: string) -> ResultBool  // 528
+do file_write_all_str(path: string, content: string) -> ResultI64  // 535
+do file_append_str(path: string, content: string) -> ResultI64  // 545
+do file_append_line(path: string, content: string) -> ResultI64  // 555
+do file_write_all_bytes(path: string, read data: List<i64>) -> ResultI64  // 565
+do file_append_bytes(path: string, read data: List<i64>) -> ResultI64  // 575
+do file_read_all_bytes(path: string, edit out: List<i64>) -> ResultI64  // 585
+do file_copy(src_path: string, dst_path: string) -> ResultI64  // 595
+do file_copy_head(src_path: string, dst_path: string, max_bytes: i64) -> ResultI64  // 626
+do file_copy_range(src_path: string, dst_path: string, start_offset: i64, length: i64) -> ResultI64  // 650
+
+### Text Analytics, Scanning & Checksums
+do file_count_bytes(path: string) -> ResultI64  // 679
+do file_count_byte(path: string, target: i64) -> ResultI64  // 694
+do file_count_lines(path: string) -> ResultI64  // 709
+do file_count_words(path: string) -> ResultI64  // 732
+do file_count_spaces(path: string) -> ResultI64  // 756
+do file_count_tabs(path: string) -> ResultI64  // 760
+do file_count_digits(path: string) -> ResultI64  // 764
+do file_count_alpha(path: string) -> ResultI64  // 779
+do file_count_upper(path: string) -> ResultI64  // 794
+do file_count_lower(path: string) -> ResultI64  // 809
+do file_count_punctuation(path: string) -> ResultI64  // 824
+do file_find_first_byte(path: string, target: i64) -> OptionI64  // 839
+do file_has_byte(path: string, target: i64) -> bool  // 858
+do file_checksum_sum(path: string) -> ResultI64  // 862
+do file_checksum_xor(path: string) -> ResultI64  // 877
+do file_checksum_fnv1a(path: string) -> ResultI64  // 895
+do file_max_line_len(path: string) -> ResultI64  // 912
+
+### File Comparison, Verification & Diff
+do file_same_size(path_a: string, path_b: string) -> ResultBool  // 939
+do file_diff_first_offset(path_a: string, path_b: string) -> OptionI64  // 947
+do file_equals(path_a: string, path_b: string) -> ResultBool  // 986
+do file_verify_checksum(path: string, expected_sum: i64) -> ResultBool  // 999
+do file_verify_fnv1a(path: string, expected_hash: i64) -> ResultBool  // 1005
+
+### Directory Operations
+raw do dir_create(path: string) -> ResultBool  // 1015
+raw do dir_remove(path: string) -> ResultBool  // 1022
+do dir_exists(path: string) -> bool  // 1029
+do dir_ensure(path: string) -> ResultBool  // 1033
+
+### Single-Pass FileStats Profiler
+do file_stats_empty() -> FileStats  // 1042
+do file_stats_of(path: string, edit st: FileStats) -> ResultBool  // 1057
+
+### Extern C declarations (private FFI surface)
+extern do fopen(path: string, mode: string) -> i64  // 13
+extern do fclose(fp: i64) -> i32  // 14
+extern do fflush(fp: i64) -> i32  // 15
+extern do fgetc(fp: i64) -> i32  // 16
+extern do fputc(ch: i32, fp: i64) -> i32  // 17
+extern do fputs(s: string, fp: i64) -> i32  // 18
+extern do fseek(fp: i64, offset: i64, origin: i32) -> i32  // 19
+extern do ftell(fp: i64) -> i64  // 20
+extern do feof(fp: i64) -> i32  // 21
+extern do ferror(fp: i64) -> i32  // 22
+extern do remove(path: string) -> i32  // 23
+extern do rename(old_path: string, new_path: string) -> i32  // 24
+extern do access(path: string, mode: i32) -> i32  // 25
+extern do mkdir(path: string, mode: i32) -> i32  // 26
+extern do rmdir(path: string) -> i32  // 27
+extern do strlen(s: string) -> i64  // 28
+
+## src/std/input.stobx (875 lines, 90 functions)
+import "src/std/input.stobx";
+Imports: src/std/result.stobx
+
+### Input Error Codes (returned via std/result.stobx Result* types)
+do ierr_none() -> i64  // 25
+do ierr_eof() -> i64  // 26
+do ierr_empty() -> i64  // 27
+do ierr_not_number() -> i64  // 28
+do ierr_out_of_range() -> i64  // 29
+do ierr_max_tries() -> i64  // 30
+do ierr_overflow() -> i64  // 31
+do ierr_not_bool() -> i64  // 32
+do ierr_invalid_choice() -> i64  // 33
+do ierr_missing_token() -> i64  // 34
+do ierr_bad_format() -> i64  // 35
+do ierr_name(code: i64) -> string  // 37
+do ierr_is_eof(code: i64) -> bool  // 52
+do ierr_is_empty(code: i64) -> bool  // 53
+do ierr_is_parse(code: i64) -> bool  // 54
+do ierr_is_retryable(code: i64) -> bool  // 58
+do in_res_i64_status(r: ResultI64) -> string  // 63
+do in_res_i32_status(r: ResultI32) -> string  // 70
+do in_res_f64_status(r: ResultF64) -> string  // 77
+do in_res_bool_status(r: ResultBool) -> string  // 84
+
+### Byte Classification Helpers (Pure Safe)
+do in_is_space(b: i64) -> bool  // 95
+do in_is_digit(b: i64) -> bool  // 102
+do in_is_upper(b: i64) -> bool  // 106
+do in_is_lower(b: i64) -> bool  // 110
+do in_is_alpha(b: i64) -> bool  // 114
+do in_is_alnum(b: i64) -> bool  // 118
+do in_is_hex(b: i64) -> bool  // 122
+do in_to_lower(b: i64) -> i64  // 129
+do in_to_upper(b: i64) -> i64  // 134
+
+### Raw Stdin Readers (EOF-Safe, raw isolated inside)
+raw do in_read_char_raw() -> OptionI64  // 143
+do in_read_char() -> OptionI64  // 150
+raw do in_write_byte_raw(b: i64) -> bool  // 154
+do in_print_buf(read buf: List<i64>) -> i64  // 161
+do in_println_buf(read buf: List<i64>) -> i64  // 171
+do in_read_line_into(edit out: List<i64>) -> ResultI64  // 177
+do in_read_line_limited(edit out: List<i64>, max_chars: i64) -> ResultI64  // 199
+do in_read_all_into(edit out: List<i64>) -> ResultI64  // 222
+do in_skip_line() -> ResultBool  // 235
+do in_read_non_space_char() -> ResultI64  // 251
+do in_pause(prompt: string) -> ResultBool  // 261
+
+### Text Buffer Processing (trim, empty, len, first, split, tokens)
+do buf_clear(own buf: List<i64>) -> List<i64>  // 270
+do buf_len(read buf: List<i64>) -> i64  // 275
+do buf_is_empty(read buf: List<i64>) -> bool  // 279
+do buf_first_char(read buf: List<i64>) -> OptionI64  // 283
+do buf_last_char(read buf: List<i64>) -> OptionI64  // 288
+do buf_is_blank(read buf: List<i64>) -> bool  // 294
+do buf_trim_start_idx(read buf: List<i64>) -> i64  // 304
+do buf_trim_end_idx(read buf: List<i64>) -> i64  // 313
+do buf_trim_into(read src: List<i64>, edit dst: List<i64>) -> i64  // 321
+do buf_trim_start_into(read src: List<i64>, edit dst: List<i64>) -> i64  // 334
+do buf_trim_end_into(read src: List<i64>, edit dst: List<i64>) -> i64  // 347
+do buf_to_lower_inplace(edit buf: List<i64>)  // 357
+do buf_to_upper_inplace(edit buf: List<i64>)  // 366
+do buf_eq(read a: List<i64>, read b: List<i64>) -> bool  // 375
+do buf_eq_ignore_case(read a: List<i64>, read b: List<i64>) -> bool  // 387
+do buf_starts_with(read buf: List<i64>, read prefix: List<i64>) -> bool  // 399
+do buf_ends_with(read buf: List<i64>, read suffix: List<i64>) -> bool  // 410
+do buf_count_char(read buf: List<i64>, ch: i64) -> i64  // 423
+do buf_find_char(read buf: List<i64>, ch: i64) -> OptionI64  // 434
+do buf_contains_char(read buf: List<i64>, ch: i64) -> bool  // 444
+do buf_is_digits_only(read buf: List<i64>) -> bool  // 448
+do buf_is_alpha_only(read buf: List<i64>) -> bool  // 460
+do buf_is_alnum_only(read buf: List<i64>) -> bool  // 472
+do buf_word_count(read buf: List<i64>) -> i64  // 484
+do buf_get_word_at(read src: List<i64>, target_idx: i64, edit out: List<i64>) -> ResultI64  // 503
+do buf_split_cmd_args(read src: List<i64>, edit cmd: List<i64>, edit rest: List<i64>) -> ResultI64  // 533
+
+### Strict Parsing (rejects trailing junk like "12abc"!)
+do parse_buf_i64(read buf: List<i64>) -> ResultI64  // 558
+do parse_buf_i32(read buf: List<i64>) -> ResultI32  // 598
+do parse_buf_f64(read buf: List<i64>) -> ResultF64  // 610
+do parse_buf_bool(read buf: List<i64>) -> ResultBool  // 659
+
+### Input Range & Domain Validators
+do in_check_range_i64(r: ResultI64, lo: i64, hi: i64) -> ResultI64  // 713
+do in_check_age(r: ResultI64) -> ResultI64  // 720
+do in_check_percent(r: ResultI64) -> ResultI64  // 724
+do in_check_port(r: ResultI64) -> ResultI64  // 728
+do in_check_choice(r: ResultI64, min_idx: i64, max_idx: i64) -> ResultI64  // 732
+do in_check_range_f64(r: ResultF64, lo: f64, hi: f64) -> ResultF64  // 739
+
+### Ready-to-Use Interactive Prompts (Retry + Default + Range)
+do prompt_line_into(prompt: string, edit out: List<i64>) -> ResultI64  // 750
+do prompt_i64(prompt: string) -> ResultI64  // 755
+do prompt_i64_default(prompt: string, default_val: i64) -> ResultI64  // 763
+do prompt_i64_range(prompt: string, lo: i64, hi: i64, max_tries: i64) -> ResultI64  // 772
+do prompt_i32(prompt: string) -> ResultI32  // 787
+do prompt_f64(prompt: string) -> ResultF64  // 795
+do prompt_f64_default(prompt: string, default_val: f64) -> ResultF64  // 803
+do prompt_f64_range(prompt: string, lo: f64, hi: f64, max_tries: i64) -> ResultF64  // 812
+do prompt_confirm(prompt: string, max_tries: i64) -> ResultBool  // 827
+do prompt_confirm_default(prompt: string, default_yes: bool) -> ResultBool  // 841
+do prompt_choice(prompt: string, min_idx: i64, max_idx: i64, max_tries: i64) -> ResultI64  // 850
+do prompt_age(prompt: string, max_tries: i64) -> ResultI64  // 865
+do prompt_percent(prompt: string, max_tries: i64) -> ResultI64  // 869
+do prompt_port(prompt: string, max_tries: i64) -> ResultI64  // 873
+
+### Extern C declarations (private FFI surface)
+extern do getchar() -> i32  // 18
+extern do putchar(ch: i32) -> i32  // 19
+
+## src/std/list.stobx (1065 lines, 116 functions)
+import "src/std/list.stobx";
+
+### Constructors & Builders
+do list_i64_new() -> List<i64>  // 14
+do list_i64_repeat(auto n: i64, auto val: i64) -> List<i64>  // 19
+do list_i64_range(auto start: i64, auto end_excl: i64) -> List<i64>  // 29
+do list_i64_range_step(auto start: i64, auto end_excl: i64, auto step: i64) -> List<i64>  // 39
+do list_i64_clone(read src: List<i64>) -> List<i64>  // 57
+do list_i64_from_squares(auto n: i64) -> List<i64>  // 68
+do list_i64_from_fib(auto n: i64) -> List<i64>  // 78
+do list_i64_from_primes(auto limit: i64) -> List<i64>  // 92
+
+### Accessors & Queries (read)
+do list_is_empty(read v: List<i64>) -> bool  // 109
+do list_len(read v: List<i64>) -> i64  // 110
+do list_first(read v: List<i64>) -> i64  // 111
+do list_last(read v: List<i64>) -> i64  // 112
+do list_get_or(read v: List<i64>, auto idx: i64, auto fallback: i64) -> i64  // 114
+do list_sum(read v: List<i64>) -> i64  // 119
+do list_prod(read v: List<i64>) -> i64  // 130
+do list_min(read v: List<i64>) -> i64  // 142
+do list_max(read v: List<i64>) -> i64  // 153
+do list_argmin(read v: List<i64>) -> i64  // 164
+do list_argmax(read v: List<i64>) -> i64  // 177
+do list_mean_i64(read v: List<i64>) -> i64  // 190
+do list_range_span(read v: List<i64>) -> i64  // 196
+do list_contains(read v: List<i64>, auto target: i64) -> bool  // 201
+do list_index_of(read v: List<i64>, auto target: i64) -> i64  // 211
+do list_last_index_of(read v: List<i64>, auto target: i64) -> i64  // 221
+do list_count_eq(read v: List<i64>, auto target: i64) -> i64  // 230
+do list_count_gt(read v: List<i64>, auto thresh: i64) -> i64  // 241
+do list_count_lt(read v: List<i64>, auto thresh: i64) -> i64  // 252
+do list_count_between(read v: List<i64>, auto lo: i64, auto hi: i64) -> i64  // 263
+do list_count_even(read v: List<i64>) -> i64  // 274
+do list_count_odd(read v: List<i64>) -> i64  // 285
+do list_all_pos(read v: List<i64>) -> bool  // 289
+do list_any_neg(read v: List<i64>) -> bool  // 299
+do list_equals(read a: List<i64>, read b: List<i64>) -> bool  // 309
+do list_is_sorted(read v: List<i64>) -> bool  // 320
+do list_is_sorted_desc(read v: List<i64>) -> bool  // 330
+do list_is_palindrome(read v: List<i64>) -> bool  // 340
+
+### In-Place Mutators (edit)
+do list_fill(edit v: List<i64>, auto n: i64, auto val: i64)  // 352
+do list_set_all(edit v: List<i64>, auto val: i64)  // 360
+do list_swap(edit v: List<i64>, auto i: i64, auto j: i64)  // 369
+do list_reverse(edit v: List<i64>)  // 375
+do list_reverse_range(edit v: List<i64>, auto lo: i64, auto hi_incl: i64)  // 385
+do list_rotate_left(edit v: List<i64>, auto k: i64)  // 395
+do list_rotate_right(edit v: List<i64>, auto k: i64)  // 406
+do list_add_all(edit v: List<i64>, auto delta: i64)  // 412
+do list_mul_all(edit v: List<i64>, auto factor: i64)  // 421
+do list_clamp_all(edit v: List<i64>, auto lo: i64, auto hi: i64)  // 430
+do list_abs_all(edit v: List<i64>)  // 440
+do list_negate_all(edit v: List<i64>)  // 449
+do list_replace_all(edit v: List<i64>, auto old_val: i64, auto new_val: i64) -> i64  // 458
+do list_insert_at(edit v: List<i64>, auto idx: i64, auto val: i64)  // 469
+do list_prefix_sums_inplace(edit v: List<i64>)  // 480
+do list_shuffle_lcg(edit v: List<i64>, auto seed: i64)  // 489
+
+### Transforms & Filtering
+do list_clear(own v: List<i64>) -> List<i64>  // 505
+do list_remove_at(own v: List<i64>, auto idx: i64) -> List<i64>  // 510
+do list_remove_first(own v: List<i64>) -> List<i64>  // 521
+do list_remove_last(own v: List<i64>) -> List<i64>  // 525
+do list_remove_value(own v: List<i64>, auto target: i64) -> List<i64>  // 531
+do list_slice(read v: List<i64>, auto start: i64, auto end_excl: i64) -> List<i64>  // 542
+do list_take(read v: List<i64>, auto count: i64) -> List<i64>  // 557
+do list_skip(read v: List<i64>, auto count: i64) -> List<i64>  // 561
+do list_concat(read a: List<i64>, read b: List<i64>) -> List<i64>  // 565
+do list_dedup_sorted(read v: List<i64>) -> List<i64>  // 576
+do list_unique(read v: List<i64>) -> List<i64>  // 589
+do list_filter_gt(read v: List<i64>, auto thresh: i64) -> List<i64>  // 602
+do list_filter_lt(read v: List<i64>, auto thresh: i64) -> List<i64>  // 613
+do list_filter_even(read v: List<i64>) -> List<i64>  // 624
+do list_filter_odd(read v: List<i64>) -> List<i64>  // 635
+do list_filter_range(read v: List<i64>, auto lo: i64, auto hi: i64) -> List<i64>  // 646
+do list_map_add(read v: List<i64>, auto d: i64) -> List<i64>  // 657
+do list_map_mul(read v: List<i64>, auto k: i64) -> List<i64>  // 665
+do list_map_square(read v: List<i64>) -> List<i64>  // 673
+do list_prefix_sums(read v: List<i64>) -> List<i64>  // 681
+do list_diffs(read v: List<i64>) -> List<i64>  // 694
+
+### Sorting & Searching
+do list_insertion_sort(edit v: List<i64>)  // 706
+do list_selection_sort(edit v: List<i64>)  // 721
+do list_bubble_sort(edit v: List<i64>)  // 736
+do list_sort_desc(edit v: List<i64>)  // 754
+do list_binary_search(read v: List<i64>, auto target: i64) -> i64  // 759
+do list_lower_bound(read v: List<i64>, auto target: i64) -> i64  // 771
+do list_upper_bound(read v: List<i64>, auto target: i64) -> i64  // 782
+do list_median_sorted(read v: List<i64>) -> i64  // 793
+do list_kth_smallest(read v: List<i64>, auto k: i64) -> i64  // 800
+
+### Set Operations
+do list_set_union(read a: List<i64>, read b: List<i64>) -> List<i64>  // 807
+do list_set_intersect(read a: List<i64>, read b: List<i64>) -> List<i64>  // 820
+do list_set_diff(read a: List<i64>, read b: List<i64>) -> List<i64>  // 833
+do list_is_subset(read a: List<i64>, read b: List<i64>) -> bool  // 846
+
+### Stack & Queue Helpers
+do stack_push(edit s: List<i64>, auto val: i64)  // 857
+do stack_peek(read s: List<i64>) -> i64  // 858
+do stack_pop(own s: List<i64>) -> List<i64>  // 859
+do queue_push(edit q: List<i64>, auto val: i64)  // 860
+do queue_front(read q: List<i64>) -> i64  // 861
+do queue_pop(own q: List<i64>) -> List<i64>  // 862
+
+### Vector / Dot Operations
+do list_dot_i64(read a: List<i64>, read b: List<i64>) -> i64  // 865
+do list_dist_sq_i64(read a: List<i64>, read b: List<i64>) -> i64  // 880
+do list_add_vec(read a: List<i64>, read b: List<i64>) -> List<i64>  // 895
+do list_sub_vec(read a: List<i64>, read b: List<i64>) -> List<i64>  // 906
+
+### List<i32> Mirror Suite
+do list32_sum(read v: List<i32>) -> i32  // 918
+do list32_min(read v: List<i32>) -> i32  // 925
+do list32_max(read v: List<i32>) -> i32  // 932
+do list32_contains(read v: List<i32>, auto target: i32) -> bool  // 939
+do list32_fill(edit v: List<i32>, auto n: i32, auto val: i32)  // 945
+do list32_reverse(edit v: List<i32>)  // 949
+do list32_sort(edit v: List<i32>)  // 960
+do list32_clear(own v: List<i32>) -> List<i32>  // 974
+do list32_remove_at(own v: List<i32>, auto idx: i64) -> List<i32>  // 978
+
+### List<f64> Mirror Suite
+do listf_sum(read v: List<f64>) -> f64  // 990
+do listf_mean(read v: List<f64>) -> f64  // 997
+do listf_min(read v: List<f64>) -> f64  // 1002
+do listf_max(read v: List<f64>) -> f64  // 1009
+do listf_scale(edit v: List<f64>, auto s: f64)  // 1016
+do listf_add_all(edit v: List<f64>, auto d: f64)  // 1021
+do listf_reverse(edit v: List<f64>)  // 1026
+do listf_sort(edit v: List<f64>)  // 1037
+do listf_dot(read a: List<f64>, read b: List<f64>) -> f64  // 1051
+do listf_norm_sq(read v: List<f64>) -> f64  // 1061
+do listf_clear(own v: List<f64>) -> List<f64>  // 1062
+
+## src/std/map.stobx (633 lines, 40 functions)
+import "src/std/map.stobx";
+Imports: src/std/result.stobx, src/std/string.stobx
+struct HashMap  // line 22
+
+### General
+do map_slot_empty() -> i64  // 18
+do map_slot_occupied() -> i64  // 19
+do map_slot_tombstone() -> i64  // 20
+
+### Internal Power-of-2 & Key Comparison Helpers
+do map_next_pow2(n: i64) -> i64  // 39
+do map_slot_key_eq_str(read m: HashMap, slot: i64, key: string, klen: i64, khash: i64) -> bool  // 47
+do map_slot_key_eq_bytes(read m: HashMap, slot: i64, read kb: List<i64>, koff: i64, klen: i64, khash: i64) -> bool  // 59
+do map_hash_slice(read kb: List<i64>, off: i64, klen: i64) -> i64  // 71
+
+### Constructors, Reserve & Rehash (with arena key compaction)
+do map_with_capacity(min_cap: i64) -> HashMap  // 87
+do map_new() -> HashMap  // 118
+do map_rehash(edit m: HashMap, requested_cap: i64)  // 122
+do map_maybe_grow(edit m: HashMap)  // 187
+do map_reserve(edit m: HashMap, additional: i64)  // 200
+
+### Core Operations (insert, get, contains, remove, update)
+do map_insert(edit m: HashMap, key: string, val: i64) -> OptionI64  // 214
+do map_insert_bytes(edit m: HashMap, read kb: List<i64>, koff: i64, klen: i64, khash: i64, val: i64) -> OptionI64  // 278
+do map_set(edit m: HashMap, key: string, val: i64)  // 321
+do map_get(read m: HashMap, key: string) -> OptionI64  // 325
+do map_get_or(read m: HashMap, key: string, fallback: i64) -> i64  // 345
+do map_contains(read m: HashMap, key: string) -> bool  // 349
+do map_remove(edit m: HashMap, key: string) -> OptionI64  // 353
+do map_update(edit m: HashMap, key: string, new_val: i64) -> OptionI64  // 378
+
+### Inspection, Collision Diagnostics & Clear
+do map_len(read m: HashMap) -> i64  // 404
+do map_is_empty(read m: HashMap) -> bool  // 405
+do map_capacity(read m: HashMap) -> i64  // 406
+do map_tombstones(read m: HashMap) -> i64  // 407
+do map_load_factor_pct(read m: HashMap) -> i64  // 409
+do map_load_factor_f64(read m: HashMap) -> f64  // 414
+do map_max_probe_len(read m: HashMap) -> i64  // 419
+do map_clear(edit m: HashMap)  // 436
+do map_sum_values(read m: HashMap) -> i64  // 453
+do map_min_value(read m: HashMap) -> OptionI64  // 464
+do map_max_value(read m: HashMap) -> OptionI64  // 482
+
+### Composition, Cloning, Word Counting & Atomic Counters
+do map_merge_into(edit dst: HashMap, read src: HashMap)  // 505
+do map_clone(read src: HashMap) -> HashMap  // 519
+do map_add(edit m: HashMap, key: string, delta: i64) -> i64  // 525
+do map_increment(edit m: HashMap, key: string) -> i64  // 532
+do map_get_or_insert(edit m: HashMap, key: string, default_val: i64) -> i64  // 536
+do map_count_words(edit m: HashMap, text: string) -> i64  // 546
+do map_arena_bytes(read m: HashMap) -> i64  // 589
+do map_shrink_to_fit(edit m: HashMap)  // 593
+do map_eq(read a: HashMap, read b: HashMap) -> bool  // 601
+
+## src/std/math.stobx (665 lines, 155 functions)
+import "src/std/math.stobx";
+struct Complex  // line 578
+struct Mat2  // line 597
+
+### Constants
+do math_pi() -> f64  // 13
+do math_tau() -> f64  // 14
+do math_half_pi() -> f64  // 15
+do math_quarter_pi() -> f64  // 16
+do math_e() -> f64  // 17
+do math_sqrt2() -> f64  // 18
+do math_sqrt3() -> f64  // 19
+do math_ln2() -> f64  // 20
+do math_ln10() -> f64  // 21
+do math_phi() -> f64  // 22
+do math_deg2rad() -> f64  // 23
+do math_rad2deg() -> f64  // 24
+do math_eps() -> f64  // 25
+
+### Integer Core
+do abs_i64(auto x: i64) -> i64  // 28
+do abs_i32(auto x: i32) -> i32  // 29
+do min_i64(auto a: i64, auto b: i64) -> i64  // 30
+do max_i64(auto a: i64, auto b: i64) -> i64  // 31
+do min3_i64(auto a: i64, auto b: i64, auto c: i64) -> i64  // 32
+do max3_i64(auto a: i64, auto b: i64, auto c: i64) -> i64  // 33
+do min_i32(auto a: i32, auto b: i32) -> i32  // 34
+do max_i32(auto a: i32, auto b: i32) -> i32  // 35
+do clamp_i64(auto v: i64, auto lo: i64, auto hi: i64) -> i64  // 36
+do clamp_i32(auto v: i32, auto lo: i32, auto hi: i32) -> i32  // 41
+do sign_i64(auto x: i64) -> i64  // 46
+do midpoint_i64(auto a: i64, auto b: i64) -> i64  // 51
+do is_even(auto x: i64) -> bool  // 52
+do is_odd(auto x: i64) -> bool  // 53
+do in_range_i64(auto v: i64, auto lo: i64, auto hi: i64) -> bool  // 54
+do wrap_i64(auto v: i64, auto lo: i64, auto hi: i64) -> i64  // 55
+do ping_pong_i64(auto t: i64, auto length: i64) -> i64  // 62
+do is_power_of_two(auto n: i64) -> bool  // 68
+do next_power_of_two(auto n: i64) -> i64  // 77
+do prev_power_of_two(auto n: i64) -> i64  // 83
+
+### Number Theory & Combinatorics
+do pow_i64(auto base: i64, auto exp: i64) -> i64  // 91
+do pow_mod_i64(auto base: i64, auto exp: i64, auto mod_v: i64) -> i64  // 103
+do isqrt_i64(auto n: i64) -> i64  // 117
+do icbrt_i64(auto n: i64) -> i64  // 124
+do gcd_i64(auto a: i64, auto b: i64) -> i64  // 132
+do lcm_i64(auto a: i64, auto b: i64) -> i64  // 138
+do is_coprime(auto a: i64, auto b: i64) -> bool  // 142
+do is_prime(auto n: i64) -> bool  // 143
+do next_prime(auto n: i64) -> i64  // 154
+do nth_prime(auto n: i64) -> i64  // 160
+do count_divisors(auto n: i64) -> i64  // 170
+do sum_divisors(auto n: i64) -> i64  // 183
+do is_perfect_num(auto n: i64) -> bool  // 198
+do factorial_i64(auto n: i64) -> i64  // 202
+do fib_i64(auto n: i64) -> i64  // 209
+do n_choose_k(auto n: i64, auto k: i64) -> i64  // 218
+do n_perm_k(auto n: i64, auto k: i64) -> i64  // 227
+do catalan_i64(auto n: i64) -> i64  // 234
+do sum_1_to_n(auto n: i64) -> i64  // 238
+do sum_sq_1_to_n(auto n: i64) -> i64  // 239
+do digit_count(auto n: i64) -> i64  // 240
+do digit_sum(auto n: i64) -> i64  // 247
+do reverse_digits(auto n: i64) -> i64  // 253
+do is_palindrome_num(auto n: i64) -> bool  // 261
+do collatz_steps(auto n: i64) -> i64  // 265
+
+### Floating-Point Core (zero libm)
+do abs_f64(auto x: f64) -> f64  // 277
+do min_f64(auto a: f64, auto b: f64) -> f64  // 278
+do max_f64(auto a: f64, auto b: f64) -> f64  // 279
+do min3_f64(auto a: f64, auto b: f64, auto c: f64) -> f64  // 280
+do max3_f64(auto a: f64, auto b: f64, auto c: f64) -> f64  // 281
+do clamp_f64(auto v: f64, auto lo: f64, auto hi: f64) -> f64  // 282
+do sign_f64(auto x: f64) -> f64  // 287
+do approx_eq_f64(auto a: f64, auto b: f64, auto eps: f64) -> bool  // 292
+do trunc_f64(auto x: f64) -> f64  // 293
+do floor_f64(auto x: f64) -> f64  // 294
+do ceil_f64(auto x: f64) -> f64  // 299
+do round_f64(auto x: f64) -> f64  // 304
+do frac_f64(auto x: f64) -> f64  // 308
+do mod_f64(auto x: f64, auto y: f64) -> f64  // 309
+do wrap_f64(auto x: f64, auto lo: f64, auto hi: f64) -> f64  // 313
+do ping_pong_f64(auto t: f64, auto length: f64) -> f64  // 318
+do deg_to_rad(auto d: f64) -> f64  // 324
+do rad_to_deg(auto r: f64) -> f64  // 325
+do deg_wrap_360(auto d: f64) -> f64  // 326
+do deg_wrap_180(auto d: f64) -> f64  // 327
+do deg_delta(auto from_d: f64, auto to_d: f64) -> f64  // 328
+do pow_int_f64(auto base: f64, auto exp: i64) -> f64  // 330
+do sqrt_f64(auto x: f64) -> f64  // 344
+do inv_sqrt_f64(auto x: f64) -> f64  // 352
+do cbrt_f64(auto x: f64) -> f64  // 356
+do hypot_f64(auto a: f64, auto b: f64) -> f64  // 367
+do exp_f64(auto x: f64) -> f64  // 368
+do ln_f64(auto x: f64) -> f64  // 375
+do log2_f64(auto x: f64) -> f64  // 388
+do log10_f64(auto x: f64) -> f64  // 389
+do exp2_f64(auto x: f64) -> f64  // 390
+do pow_f64(auto base: f64, auto exp: f64) -> f64  // 391
+
+### Trig & Hyperbolic
+do sin_f64(auto x: f64) -> f64  // 397
+do cos_f64(auto x: f64) -> f64  // 412
+do tan_f64(auto x: f64) -> f64  // 413
+do cot_f64(auto x: f64) -> f64  // 418
+do sec_f64(auto x: f64) -> f64  // 423
+do csc_f64(auto x: f64) -> f64  // 428
+do atan_f64(auto x: f64) -> f64  // 433
+do atan2_f64(auto y: f64, auto x: f64) -> f64  // 454
+do asin_f64(auto x: f64) -> f64  // 463
+do acos_f64(auto x: f64) -> f64  // 467
+do sinh_f64(auto x: f64) -> f64  // 468
+do cosh_f64(auto x: f64) -> f64  // 469
+do tanh_f64(auto x: f64) -> f64  // 470
+
+### Curves, Bezier & Easing
+do lerp_i64(auto a: i64, auto b: i64, auto t: i64, auto scale: i64) -> i64  // 477
+do remap_i64(auto v: i64, auto in_lo: i64, auto in_hi: i64, auto out_lo: i64, auto out_hi: i64) -> i64  // 481
+do move_toward_i64(auto cur: i64, auto target: i64, auto max_step: i64) -> i64  // 486
+do lerp_f64(auto a: f64, auto b: f64, auto t: f64) -> f64  // 492
+do inv_lerp_f64(auto a: f64, auto b: f64, auto v: f64) -> f64  // 493
+do remap_f64(auto v: f64, auto in_lo: f64, auto in_hi: f64, auto out_lo: f64, auto out_hi: f64) -> f64  // 497
+do smoothstep_f64(auto e0: f64, auto e1: f64, auto x: f64) -> f64  // 500
+do smootherstep_f64(auto e0: f64, auto e1: f64, auto x: f64) -> f64  // 504
+do bezier_quad_f64(auto p0: f64, auto p1: f64, auto p2: f64, auto t: f64) -> f64  // 508
+do bezier_cubic_f64(auto p0: f64, auto p1: f64, auto p2: f64, auto p3: f64, auto t: f64) -> f64  // 512
+do ease_in_quad(auto t: f64) -> f64  // 516
+do ease_out_quad(auto t: f64) -> f64  // 517
+do ease_in_out_quad(auto t: f64) -> f64  // 518
+do ease_in_cubic(auto t: f64) -> f64  // 523
+do ease_out_cubic(auto t: f64) -> f64  // 524
+do ease_in_out_cubic(auto t: f64) -> f64  // 525
+do ease_in_sine(auto t: f64) -> f64  // 530
+do ease_out_sine(auto t: f64) -> f64  // 531
+do ease_in_out_sine(auto t: f64) -> f64  // 532
+do ease_out_back(auto t: f64) -> f64  // 533
+do ease_out_bounce(auto t: f64) -> f64  // 538
+
+### Distances & Geometry
+do dist_manhattan(auto x1: i64, auto y1: i64, auto x2: i64, auto y2: i64) -> i64  // 549
+do dist_chebyshev(auto x1: i64, auto y1: i64, auto x2: i64, auto y2: i64) -> i64  // 552
+do dist_sq_2d(auto x1: i64, auto y1: i64, auto x2: i64, auto y2: i64) -> i64  // 555
+do dist_2d_int(auto x1: i64, auto y1: i64, auto x2: i64, auto y2: i64) -> i64  // 560
+do dist_2d_f64(auto x1: f64, auto y1: f64, auto x2: f64, auto y2: f64) -> f64  // 563
+do dist_3d_f64(auto x1: f64, auto y1: f64, auto z1: f64, auto x2: f64, auto y2: f64, auto z2: f64) -> f64  // 566
+do circle_area(auto r: f64) -> f64  // 572
+do circle_circum(auto r: f64) -> f64  // 573
+do sphere_vol(auto r: f64) -> f64  // 574
+do sphere_area(auto r: f64) -> f64  // 575
+
+### Complex Numbers
+do complex(auto re: f64, auto im: f64) -> Complex  // 582
+do complex_add(read a: Complex, read b: Complex) -> Complex  // 583
+do complex_sub(read a: Complex, read b: Complex) -> Complex  // 586
+do complex_mul(read a: Complex, read b: Complex) -> Complex  // 589
+do complex_conj(read a: Complex) -> Complex  // 592
+do complex_mag_sq(read a: Complex) -> f64  // 593
+do complex_mag(read a: Complex) -> f64  // 594
+
+### 2x2 Matrix (Mat2)
+do mat2(auto m00: f64, auto m01: f64, auto m10: f64, auto m11: f64) -> Mat2  // 601
+do mat2_identity() -> Mat2  // 604
+do mat2_det(read m: Mat2) -> f64  // 605
+do mat2_trace(read m: Mat2) -> f64  // 606
+do mat2_add(read a: Mat2, read b: Mat2) -> Mat2  // 607
+do mat2_scale(read m: Mat2, auto s: f64) -> Mat2  // 610
+do mat2_transpose(read m: Mat2) -> Mat2  // 613
+do mat2_mul(read a: Mat2, read b: Mat2) -> Mat2  // 616
+
+### Statistics (Intent 'read')
+do stat_sum_i64(read v: List<i64>) -> i64  // 626
+do stat_mean_f64(read v: List<f64>) -> f64  // 632
+do stat_var_f64(read v: List<f64>) -> f64  // 640
+do stat_std_f64(read v: List<f64>) -> f64  // 653
+do stat_min_f64(read v: List<f64>) -> f64  // 654
+do stat_max_f64(read v: List<f64>) -> f64  // 660
+
+## src/std/random.stobx (366 lines, 55 functions)
+import "src/std/random.stobx";
+struct Rng  // line 13
+
+### Core State & Seeding
+do rng_new(auto seed: i64) -> Rng  // 19
+do rng_reseed(edit r: Rng, auto seed: i64)  // 26
+do rng_peek_state(read r: Rng) -> i64  // 34
+do rng_call_count(read r: Rng) -> i64  // 35
+do rng_next(edit r: Rng) -> i64  // 37
+do rng_skip(edit r: Rng, auto steps: i64)  // 50
+do rng_fork(edit r: Rng) -> Rng  // 58
+
+### Integer Generators
+do rng_range(edit r: Rng, auto lo: i64, auto hi: i64) -> i64  // 64
+do rng_range_excl(edit r: Rng, auto lo: i64, auto hi_excl: i64) -> i64  // 70
+do rng_i32_range(edit r: Rng, auto lo: i32, auto hi: i32) -> i32  // 75
+do rng_index(edit r: Rng, auto length: i64) -> i64  // 79
+do rng_sign(edit r: Rng) -> i64  // 84
+do rng_percent(edit r: Rng) -> i64  // 89
+do rng_even_in(edit r: Rng, auto lo: i64, auto hi: i64) -> i64  // 93
+do rng_odd_in(edit r: Rng, auto lo: i64, auto hi: i64) -> i64  // 101
+
+### Probability & Chance
+do rng_bool(edit r: Rng) -> bool  // 110
+do rng_chance(edit r: Rng, auto pct: i64) -> bool  // 114
+do rng_chance_ratio(edit r: Rng, auto num: i64, auto den: i64) -> bool  // 120
+do rng_coin_flips(edit r: Rng, auto n: i64) -> i64  // 126
+
+### Tabletop & RPG Dice
+do rng_d4(edit r: Rng) -> i64  // 137
+do rng_d6(edit r: Rng) -> i64  // 138
+do rng_d8(edit r: Rng) -> i64  // 139
+do rng_d10(edit r: Rng) -> i64  // 140
+do rng_d12(edit r: Rng) -> i64  // 141
+do rng_d20(edit r: Rng) -> i64  // 142
+do rng_d100(edit r: Rng) -> i64  // 143
+do rng_dice(edit r: Rng, auto count: i64, auto sides: i64) -> i64  // 145
+do rng_dice_drop_lowest(edit r: Rng, auto count: i64, auto sides: i64) -> i64  // 155
+do rng_dice_advantage(edit r: Rng, auto sides: i64) -> i64  // 170
+do rng_dice_disadvantage(edit r: Rng, auto sides: i64) -> i64  // 177
+
+### Floating-Point Distributions
+do rng_f64(edit r: Rng) -> f64  // 185
+do rng_f64_signed(edit r: Rng) -> f64  // 189
+do rng_f64_range(edit r: Rng, auto lo: f64, auto hi: f64) -> f64  // 193
+do rng_chance_f64(edit r: Rng, auto p: f64) -> bool  // 197
+do rng_angle_deg(edit r: Rng) -> f64  // 203
+do rng_angle_rad(edit r: Rng) -> f64  // 207
+do rng_tri_f64(edit r: Rng, auto lo: f64, auto hi: f64) -> f64  // 211
+do rng_normal_approx(edit r: Rng) -> f64  // 217
+
+### Safe Color Helpers (Raylib i32 RGBA)
+do rng_rgba_safe(edit r: Rng, auto lo: i32, auto hi: i32, auto alpha: i32) -> i32  // 228
+do rng_rgb_bright(edit r: Rng) -> i32  // 235
+do rng_color_gray(edit r: Rng, auto lo: i32, auto hi: i32) -> i32  // 239
+
+### Weighted Choice & Loot Tiers
+do rng_weighted_index(edit r: Rng, read weights: List<i64>) -> i64  // 245
+do rng_loot_tier(edit r: Rng) -> i64  // 268
+
+### List Pick, Shuffle & Sampling
+do rng_pick_i64(edit r: Rng, read v: List<i64>) -> i64  // 278
+do rng_pick_i32(edit r: Rng, read v: List<i32>) -> i32  // 282
+do rng_shuffle_i64(edit r: Rng, edit v: List<i64>)  // 286
+do rng_shuffle_i32(edit r: Rng, edit v: List<i32>)  // 299
+do rng_fill_range_i64(edit r: Rng, edit v: List<i64>, auto count: i64, auto lo: i64, auto hi: i64)  // 312
+do rng_fill_range_i32(edit r: Rng, edit v: List<i32>, auto count: i64, auto lo: i32, auto hi: i32)  // 320
+do rng_sample_unique(edit r: Rng, auto n: i64, auto k: i64) -> List<i64>  // 328
+
+### Deterministic Hash & Procedural Noise
+do rng_hash_i64(auto x: i64, auto seed: i64) -> i64  // 342
+do rng_hash_2d(auto x: i64, auto y: i64, auto seed: i64) -> i64  // 350
+do rng_hash_3d(auto x: i64, auto y: i64, auto z: i64, auto seed: i64) -> i64  // 354
+do rng_noise_01(auto x: i64, auto y: i64, auto seed: i64) -> f64  // 358
+do rng_chance_at_2d(auto x: i64, auto y: i64, auto seed: i64, auto pct: i64) -> bool  // 362
+
+## src/std/result.stobx (1475 lines, 212 functions)
+import "src/std/result.stobx";
+enum ResultI64  // line 91
+enum ResultI32  // line 96
+enum ResultF64  // line 101
+enum ResultBool  // line 106
+enum ResultStr  // line 111
+enum OptionI64  // line 116
+enum OptionI32  // line 121
+enum OptionF64  // line 126
+enum OptionBool  // line 131
+enum OptionStr  // line 136
+enum Ordering  // line 141
+enum EitherI64  // line 147
+enum ValidationI64  // line 152
+enum TriState  // line 157
+enum BoundI64  // line 163
+
+### Error Code Constants & Classification
+do err_none() -> i64  // 11
+do err_div_zero() -> i64  // 12
+do err_overflow() -> i64  // 13
+do err_underflow() -> i64  // 14
+do err_out_of_bounds() -> i64  // 15
+do err_not_found() -> i64  // 16
+do err_empty() -> i64  // 17
+do err_invalid_arg() -> i64  // 18
+do err_negative() -> i64  // 19
+do err_range() -> i64  // 20
+do err_timeout() -> i64  // 21
+do err_cancelled() -> i64  // 22
+do err_parse() -> i64  // 23
+do err_io() -> i64  // 24
+do err_permission() -> i64  // 25
+do err_conflict() -> i64  // 26
+do err_unsupported() -> i64  // 27
+do err_state() -> i64  // 28
+do err_limit() -> i64  // 29
+do err_unknown() -> i64  // 30
+do err_name(code: i64) -> string  // 32
+do err_is_retryable(code: i64) -> bool  // 55
+do err_is_fatal(code: i64) -> bool  // 62
+do err_is_input(code: i64) -> bool  // 71
+do err_severity(code: i64) -> i64  // 80
+
+### OptionI64 Full API
+do opt_i64_some(v: i64) -> OptionI64  // 173
+do opt_i64_none() -> OptionI64  // 177
+do opt_i64_is_some(o: OptionI64) -> bool  // 181
+do opt_i64_is_none(o: OptionI64) -> bool  // 188
+do opt_i64_unwrap_or(o: OptionI64, fallback: i64) -> i64  // 195
+do opt_i64_unwrap_or_zero(o: OptionI64) -> i64  // 202
+do opt_i64_unwrap_or_neg1(o: OptionI64) -> i64  // 206
+do opt_i64_map_add(o: OptionI64, delta: i64) -> OptionI64  // 210
+do opt_i64_map_sub(o: OptionI64, delta: i64) -> OptionI64  // 217
+do opt_i64_map_mul(o: OptionI64, factor: i64) -> OptionI64  // 224
+do opt_i64_map_abs(o: OptionI64) -> OptionI64  // 231
+do opt_i64_map_neg(o: OptionI64) -> OptionI64  // 243
+do opt_i64_map_clamp(o: OptionI64, lo: i64, hi: i64) -> OptionI64  // 250
+do opt_i64_filter_pos(o: OptionI64) -> OptionI64  // 261
+do opt_i64_filter_non_neg(o: OptionI64) -> OptionI64  // 271
+do opt_i64_filter_even(o: OptionI64) -> OptionI64  // 281
+do opt_i64_filter_odd(o: OptionI64) -> OptionI64  // 291
+do opt_i64_filter_range(o: OptionI64, lo: i64, hi: i64) -> OptionI64  // 301
+do opt_i64_or(a: OptionI64, b: OptionI64) -> OptionI64  // 311
+do opt_i64_and(a: OptionI64, b: OptionI64) -> OptionI64  // 316
+do opt_i64_xor(a: OptionI64, b: OptionI64) -> OptionI64  // 321
+do opt_i64_eq(a: OptionI64, b: OptionI64) -> bool  // 329
+do opt_i64_add(a: OptionI64, b: OptionI64) -> OptionI64  // 337
+do opt_i64_mul(a: OptionI64, b: OptionI64) -> OptionI64  // 342
+do opt_i64_min(a: OptionI64, b: OptionI64) -> OptionI64  // 347
+do opt_i64_max(a: OptionI64, b: OptionI64) -> OptionI64  // 356
+do opt_i64_ok_or(o: OptionI64, err_code: i64) -> ResultI64  // 365
+do opt_i64_contains(o: OptionI64, target: i64) -> bool  // 372
+do opt_i64_from_bool(cond: bool, val: i64) -> OptionI64  // 379
+do opt_i64_from_nonzero(val: i64) -> OptionI64  // 384
+
+### OptionI32, OptionF64, OptionBool, OptionStr APIs
+do opt_i32_is_some(o: OptionI32) -> bool  // 393
+do opt_i32_is_none(o: OptionI32) -> bool  // 400
+do opt_i32_unwrap_or(o: OptionI32, fallback: i32) -> i32  // 404
+do opt_i32_map_add(o: OptionI32, delta: i32) -> OptionI32  // 411
+do opt_i32_map_mul(o: OptionI32, factor: i32) -> OptionI32  // 418
+do opt_i32_ok_or(o: OptionI32, err_code: i64) -> ResultI32  // 425
+do opt_i32_or(a: OptionI32, b: OptionI32) -> OptionI32  // 432
+do opt_f64_is_some(o: OptionF64) -> bool  // 437
+do opt_f64_is_none(o: OptionF64) -> bool  // 444
+do opt_f64_unwrap_or(o: OptionF64, fallback: f64) -> f64  // 448
+do opt_f64_map_add(o: OptionF64, delta: f64) -> OptionF64  // 455
+do opt_f64_map_mul(o: OptionF64, factor: f64) -> OptionF64  // 462
+do opt_f64_ok_or(o: OptionF64, err_code: i64) -> ResultF64  // 469
+do opt_f64_or(a: OptionF64, b: OptionF64) -> OptionF64  // 476
+do opt_bool_is_some(o: OptionBool) -> bool  // 481
+do opt_bool_is_none(o: OptionBool) -> bool  // 488
+do opt_bool_unwrap_or(o: OptionBool, fallback: bool) -> bool  // 492
+do opt_bool_map_not(o: OptionBool) -> OptionBool  // 499
+do opt_bool_ok_or(o: OptionBool, err_code: i64) -> ResultBool  // 506
+do opt_str_is_some(o: OptionStr) -> bool  // 513
+do opt_str_is_none(o: OptionStr) -> bool  // 520
+do opt_str_unwrap_or(o: OptionStr, fallback: string) -> string  // 524
+do opt_str_unwrap_or_empty(o: OptionStr) -> string  // 531
+do opt_str_ok_or(o: OptionStr, err_code: i64) -> ResultStr  // 535
+do opt_str_or(a: OptionStr, b: OptionStr) -> OptionStr  // 542
+
+### ResultI64 Full API
+do res_i64_ok(v: i64) -> ResultI64  // 551
+do res_i64_err(code: i64) -> ResultI64  // 555
+do res_i64_is_ok(r: ResultI64) -> bool  // 559
+do res_i64_is_err(r: ResultI64) -> bool  // 566
+do res_i64_unwrap_or(r: ResultI64, fallback: i64) -> i64  // 573
+do res_i64_unwrap_or_zero(r: ResultI64) -> i64  // 580
+do res_i64_unwrap_or_neg1(r: ResultI64) -> i64  // 584
+do res_i64_err_or(r: ResultI64, fallback_err: i64) -> i64  // 588
+do res_i64_err_code(r: ResultI64) -> i64  // 595
+do res_i64_to_opt(r: ResultI64) -> OptionI64  // 599
+do res_i64_err_to_opt(r: ResultI64) -> OptionI64  // 606
+do res_i64_map_add(r: ResultI64, delta: i64) -> ResultI64  // 613
+do res_i64_map_sub(r: ResultI64, delta: i64) -> ResultI64  // 620
+do res_i64_map_mul(r: ResultI64, factor: i64) -> ResultI64  // 627
+do res_i64_map_div(r: ResultI64, divisor: i64) -> ResultI64  // 634
+do res_i64_map_abs(r: ResultI64) -> ResultI64  // 644
+do res_i64_map_neg(r: ResultI64) -> ResultI64  // 654
+do res_i64_map_clamp(r: ResultI64, lo: i64, hi: i64) -> ResultI64  // 661
+do res_i64_map_err_code(r: ResultI64, new_code: i64) -> ResultI64  // 672
+do res_i64_or(a: ResultI64, b: ResultI64) -> ResultI64  // 679
+do res_i64_and(a: ResultI64, b: ResultI64) -> ResultI64  // 684
+do res_i64_eq(a: ResultI64, b: ResultI64) -> bool  // 689
+do res_i64_contains(r: ResultI64, target: i64) -> bool  // 697
+do res_i64_contains_err(r: ResultI64, code: i64) -> bool  // 704
+do res_i64_add_results(a: ResultI64, b: ResultI64) -> ResultI64  // 711
+do res_i64_sub_results(a: ResultI64, b: ResultI64) -> ResultI64  // 717
+do res_i64_mul_results(a: ResultI64, b: ResultI64) -> ResultI64  // 723
+do res_i64_div_results(a: ResultI64, b: ResultI64) -> ResultI64  // 729
+do res_i64_is_retryable(r: ResultI64) -> bool  // 737
+do res_i64_status_name(r: ResultI64) -> string  // 744
+
+### ResultI32, ResultF64, ResultBool, ResultStr APIs
+do res_i32_is_ok(r: ResultI32) -> bool  // 755
+do res_i32_is_err(r: ResultI32) -> bool  // 762
+do res_i32_unwrap_or(r: ResultI32, fallback: i32) -> i32  // 766
+do res_i32_err_code(r: ResultI32) -> i64  // 773
+do res_i32_to_opt(r: ResultI32) -> OptionI32  // 780
+do res_i32_or(a: ResultI32, b: ResultI32) -> ResultI32  // 787
+do res_f64_is_ok(r: ResultF64) -> bool  // 792
+do res_f64_is_err(r: ResultF64) -> bool  // 799
+do res_f64_unwrap_or(r: ResultF64, fallback: f64) -> f64  // 803
+do res_f64_err_code(r: ResultF64) -> i64  // 810
+do res_f64_to_opt(r: ResultF64) -> OptionF64  // 817
+do res_f64_or(a: ResultF64, b: ResultF64) -> ResultF64  // 824
+do res_f64_map_add(r: ResultF64, delta: f64) -> ResultF64  // 829
+do res_f64_map_mul(r: ResultF64, factor: f64) -> ResultF64  // 836
+do res_bool_is_ok(r: ResultBool) -> bool  // 843
+do res_bool_unwrap_or(r: ResultBool, fallback: bool) -> bool  // 850
+do res_bool_err_code(r: ResultBool) -> i64  // 857
+do res_bool_to_opt(r: ResultBool) -> OptionBool  // 864
+do res_str_is_ok(r: ResultStr) -> bool  // 871
+do res_str_unwrap_or(r: ResultStr, fallback: string) -> string  // 878
+do res_str_err_code(r: ResultStr) -> i64  // 885
+do res_str_to_opt(r: ResultStr) -> OptionStr  // 892
+do res_str_or(a: ResultStr, b: ResultStr) -> ResultStr  // 899
+
+### Checked Safe Arithmetic Returning Native Result
+do safe_div_i64(a: i64, b: i64) -> ResultI64  // 908
+do safe_mod_i64(a: i64, b: i64) -> ResultI64  // 913
+do safe_div_i32(a: i32, b: i32) -> ResultI32  // 918
+do safe_mod_i32(a: i32, b: i32) -> ResultI32  // 923
+do safe_div_f64(a: f64, b: f64) -> ResultF64  // 928
+do safe_reciprocal_f64(x: f64) -> ResultF64  // 933
+do safe_ratio_f64(part: f64, total: f64) -> ResultF64  // 938
+do safe_percent_f64(part: f64, total: f64) -> ResultF64  // 943
+do safe_add_bounded(a: i64, b: i64, lo: i64, hi: i64) -> ResultI64  // 948
+do safe_sub_bounded(a: i64, b: i64, lo: i64, hi: i64) -> ResultI64  // 955
+do safe_pow_i64(base: i64, exp: i64) -> ResultI64  // 962
+do safe_sqrt_int(n: i64) -> ResultI64  // 973
+do safe_factorial_i64(n: i64) -> ResultI64  // 982
+do safe_gcd_i64(a: i64, b: i64) -> ResultI64  // 994
+do safe_lcm_i64(a: i64, b: i64) -> ResultI64  // 1008
+do safe_average_i64(sum: i64, count: i64) -> ResultI64  // 1019
+do safe_mid_i64(a: i64, b: i64) -> ResultI64  // 1024
+do safe_step_div(a: i64, b: i64, c: i64) -> ResultI64  // 1028
+
+### Range, Domain & Input Validators
+do validate_range_i64(v: i64, lo: i64, hi: i64) -> ResultI64  // 1038
+do validate_positive_i64(v: i64) -> ResultI64  // 1044
+do validate_non_negative_i64(v: i64) -> ResultI64  // 1049
+do validate_non_zero_i64(v: i64) -> ResultI64  // 1054
+do validate_index(idx: i64, length: i64) -> ResultI64  // 1059
+do validate_percent_i64(v: i64) -> ResultI64  // 1065
+do validate_age_i64(v: i64) -> ResultI64  // 1069
+do validate_port_i64(v: i64) -> ResultI64  // 1073
+do validate_month_i64(v: i64) -> ResultI64  // 1077
+do validate_day_i64(v: i64) -> ResultI64  // 1081
+do validate_hour_i64(v: i64) -> ResultI64  // 1085
+do validate_minute_i64(v: i64) -> ResultI64  // 1089
+do validate_even_i64(v: i64) -> ResultI64  // 1093
+do validate_odd_i64(v: i64) -> ResultI64  // 1098
+do validate_divisible_i64(v: i64, d: i64) -> ResultI64  // 1103
+do validate_unit_f64(v: f64) -> ResultF64  // 1109
+do validate_positive_f64(v: f64) -> ResultF64  // 1114
+do validate_non_negative_f64(v: f64) -> ResultF64  // 1119
+
+### List<i64> Safe Accessors & Batch Queries (Pure read Borrows)
+do opt_list_first(read xs: List<i64>) -> OptionI64  // 1128
+do opt_list_last(read xs: List<i64>) -> OptionI64  // 1133
+do opt_list_at(read xs: List<i64>, idx: i64) -> OptionI64  // 1139
+do res_list_at(read xs: List<i64>, idx: i64) -> ResultI64  // 1144
+do res_list_first(read xs: List<i64>) -> ResultI64  // 1150
+do res_list_last(read xs: List<i64>) -> ResultI64  // 1155
+do opt_list_find(read xs: List<i64>, target: i64) -> OptionI64  // 1161
+do opt_list_find_last(read xs: List<i64>, target: i64) -> OptionI64  // 1171
+do opt_list_min(read xs: List<i64>) -> OptionI64  // 1180
+do opt_list_max(read xs: List<i64>) -> OptionI64  // 1192
+do opt_list_sum(read xs: List<i64>) -> OptionI64  // 1204
+do opt_list_avg(read xs: List<i64>) -> OptionI64  // 1216
+do res_list_avg(read xs: List<i64>) -> ResultI64  // 1228
+do res_list_validate_positive(read xs: List<i64>) -> ResultI64  // 1240
+do res_list_validate_range(read xs: List<i64>, lo: i64, hi: i64) -> ResultI64  // 1251
+do opt_list_first_positive(read xs: List<i64>) -> OptionI64  // 1262
+do opt_list_first_negative(read xs: List<i64>) -> OptionI64  // 1272
+do opt_list_first_even(read xs: List<i64>) -> OptionI64  // 1282
+do opt_list_first_odd(read xs: List<i64>) -> OptionI64  // 1292
+
+### Ordering, EitherI64, ValidationI64, TriState & BoundI64
+do cmp_i64(a: i64, b: i64) -> Ordering  // 1306
+do cmp_i32(a: i32, b: i32) -> Ordering  // 1312
+do cmp_f64(a: f64, b: f64) -> Ordering  // 1318
+do ord_to_i64(o: Ordering) -> i64  // 1324
+do ord_is_eq(o: Ordering) -> bool  // 1332
+do ord_is_lt(o: Ordering) -> bool  // 1340
+do ord_is_gt(o: Ordering) -> bool  // 1348
+do ord_reverse(o: Ordering) -> Ordering  // 1356
+do either_is_left(e: EitherI64) -> bool  // 1364
+do either_is_right(e: EitherI64) -> bool  // 1371
+do either_left_or(e: EitherI64, fallback: i64) -> i64  // 1375
+do either_right_or(e: EitherI64, fallback: i64) -> i64  // 1382
+do either_swap(e: EitherI64) -> EitherI64  // 1389
+do val_is_valid(v: ValidationI64) -> bool  // 1396
+do val_unwrap_or(v: ValidationI64, fallback: i64) -> i64  // 1403
+do val_err_count(v: ValidationI64) -> i64  // 1410
+do val_combine_add(a: ValidationI64, b: ValidationI64) -> ValidationI64  // 1417
+do val_to_result(v: ValidationI64) -> ResultI64  // 1426
+do tri_is_on(t: TriState) -> bool  // 1433
+do tri_is_off(t: TriState) -> bool  // 1441
+do tri_not(t: TriState) -> TriState  // 1449
+do bound_allows_lo(b: BoundI64, x: i64) -> bool  // 1457
+do bound_allows_hi(b: BoundI64, x: i64) -> bool  // 1465
+do bound_in_interval(lo: BoundI64, hi: BoundI64, x: i64) -> bool  // 1473
+
+## src/std/string.stobx (1136 lines, 105 functions)
+import "src/std/string.stobx";
+Imports: src/std/result.stobx
+struct StringBuilder  // line 824
+
+### Error Codes
+do serr_none() -> i64  // 21
+do serr_empty() -> i64  // 22
+do serr_bounds() -> i64  // 23
+do serr_nul_byte() -> i64  // 24
+do serr_invalid_utf8() -> i64  // 25
+do serr_not_number() -> i64  // 26
+do serr_overflow() -> i64  // 27
+do serr_not_bool() -> i64  // 28
+do serr_not_hex() -> i64  // 29
+do serr_not_found() -> i64  // 30
+do serr_bad_escape() -> i64  // 31
+do serr_invalid_arg() -> i64  // 32
+do serr_name(code: i64) -> string  // 34
+do str_res_i64_status(r: ResultI64) -> string  // 50
+do str_res_f64_status(r: ResultF64) -> string  // 57
+do str_res_status(r: ResultStr) -> string  // 64
+
+### Character Classification Helpers
+do ch_is_space(b: i64) -> bool  // 75
+do ch_is_digit(b: i64) -> bool  // 82
+do ch_is_upper(b: i64) -> bool  // 83
+do ch_is_lower(b: i64) -> bool  // 84
+do ch_is_alpha(b: i64) -> bool  // 85
+do ch_is_alnum(b: i64) -> bool  // 86
+do ch_is_ascii(b: i64) -> bool  // 87
+do ch_is_hex(b: i64) -> bool  // 89
+do ch_hex_val(b: i64) -> i64  // 96
+do ch_to_hex_lower(d: i64) -> i64  // 103
+do ch_to_lower(b: i64) -> i64  // 109
+do ch_to_upper(b: i64) -> i64  // 114
+do ch_is_ident_start(b: i64) -> bool  // 119
+do ch_is_ident_cont(b: i64) -> bool  // 123
+
+### Gates & Conversions (string <-> List<i64> bytes)
+do s_len(s: string) -> i64  // 131
+do s_is_empty(s: string) -> bool  // 135
+do s_is_blank(s: string) -> bool  // 139
+do s_first_byte(s: string) -> OptionI64  // 149
+do s_last_byte(s: string) -> OptionI64  // 154
+do s_to_bytes(s: string, edit out: List<i64>) -> i64  // 160
+do s_from_bytes(read buf: List<i64>) -> string  // 170
+do s_from_bytes_checked(read buf: List<i64>) -> ResultStr  // 174
+do s_clone(s: string) -> string  // 185
+
+### Comparisons, Predicates & Hashing (FNV-1a, DJB2, SDBM)
+do s_eq(a: string, b: string) -> bool  // 195
+do s_eq_ignore_case(a: string, b: string) -> bool  // 207
+do s_cmp(a: string, b: string) -> Ordering  // 221
+do s_starts_with(s: string, prefix: string) -> bool  // 239
+do s_ends_with(s: string, suffix: string) -> bool  // 250
+do s_hash_fnv1a(s: string) -> i64  // 263
+do s_hash_djb2(s: string) -> i64  // 276
+do s_hash_sdbm(s: string) -> i64  // 288
+
+### Search (returns OptionI64 — never magic -1!)
+do s_find_byte(s: string, target: i64) -> OptionI64  // 304
+do s_rfind_byte(s: string, target: i64) -> OptionI64  // 314
+do s_find(s: string, needle: string) -> OptionI64  // 323
+do s_rfind(s: string, needle: string) -> OptionI64  // 346
+do s_contains_byte(s: string, target: i64) -> bool  // 368
+do s_contains(s: string, needle: string) -> bool  // 372
+do s_count_byte(s: string, target: i64) -> i64  // 376
+do s_count(s: string, needle: string) -> i64  // 387
+
+### Slicing, Trimming, Padding, Repeat & Reverse
+do s_slice(s: string, start: i64, length: i64) -> ResultStr  // 418
+do s_take(s: string, count: i64) -> string  // 432
+do s_take_last(s: string, count: i64) -> string  // 446
+do s_trim_start(s: string) -> string  // 461
+do s_trim_end(s: string) -> string  // 473
+do s_trim(s: string) -> string  // 485
+do s_pad_left(s: string, width: i64, fill_byte: i64) -> string  // 500
+do s_pad_right(s: string, width: i64, fill_byte: i64) -> string  // 512
+do s_repeat(s: string, times: i64) -> string  // 524
+do s_reverse_bytes(s: string) -> string  // 540
+
+### Case, Identifiers & Real UTF-8 Validation / Safe Slicing
+do s_to_upper(s: string) -> string  // 554
+do s_to_lower(s: string) -> string  // 565
+do s_is_valid_ident(s: string) -> bool  // 576
+do s_is_digits(s: string) -> bool  // 588
+do s_is_ascii(s: string) -> bool  // 599
+do utf8_is_cont(b: i64) -> bool  // 609
+do utf8_seq_width(s: string, i: i64, n: i64) -> i64  // 614
+do s_utf8_is_valid(s: string) -> bool  // 644
+do s_utf8_len(s: string) -> ResultI64  // 655
+do s_slice_utf8(s: string, cp_start: i64, cp_len: i64) -> ResultStr  // 669
+
+### Replace, Insert, Delete, Escape/Unescape & Splitting
+do s_replace_first(s: string, needle: string, repl: string) -> string  // 694
+do s_replace_all(s: string, needle: string, repl: string) -> string  // 711
+do s_escape(s: string) -> string  // 743
+do s_unescape(s: string) -> ResultStr  // 760
+do s_word_count(s: string) -> i64  // 784
+do s_first_word(s: string) -> string  // 800
+do s_join_two(a: string, sep: string, b: string) -> string  // 812
+
+### O(N) Amortized StringBuilder (single allocation on sb_build!)
+do sb_new() -> StringBuilder  // 828
+do sb_len(read sb: StringBuilder) -> i64  // 833
+do sb_push_byte_checked(edit sb: StringBuilder, b: i64) -> ResultBool  // 837
+do sb_push_byte(edit sb: StringBuilder, b: i64)  // 844
+do sb_push_str(edit sb: StringBuilder, s: string)  // 848
+do sb_push_line(edit sb: StringBuilder, s: string)  // 857
+do sb_push_i64(edit sb: StringBuilder, n: i64)  // 862
+do sb_build(read sb: StringBuilder) -> string  // 888
+
+### Strict Number <-> String & Hex Roundtrips (supports 1.5e2!)
+do s_parse_i64(s: string) -> ResultI64  // 896
+do s_parse_f64(s: string) -> ResultF64  // 927
+do s_from_i64(n: i64) -> string  // 1002
+do s_from_i64_signed(n: i64) -> string  // 1008
+do s_from_i64_pad_zero(n: i64, width: i64) -> string  // 1015
+do s_from_i64_hex(n: i64) -> string  // 1029
+do s_parse_hex_i64(s: string) -> ResultI64  // 1049
+do s_from_bool(b: bool) -> string  // 1068
+do s_parse_bool(s: string) -> ResultBool  // 1073
+do s_strip_prefix(s: string, prefix: string) -> string  // 1084
+do s_strip_suffix(s: string, suffix: string) -> string  // 1091
+do s_drop(s: string, count: i64) -> string  // 1098
+do s_drop_last(s: string, count: i64) -> string  // 1106
+do s_insert_at(s: string, pos: i64, insert_s: string) -> ResultStr  // 1114
+do s_delete_range(s: string, start: i64, length: i64) -> ResultStr  // 1125
+
+## src/std/sys.stobx (601 lines, 63 functions)
+import "src/std/sys.stobx";
+Imports: src/std/result.stobx, src/std/string.stobx, src/std/file.stobx
+struct ProcStatus  // line 63
+
+### Error Codes & Process Status Decoders
+do syserr_none() -> i64  // 40
+do syserr_not_found() -> i64  // 41
+do syserr_timeout() -> i64  // 42
+do syserr_locked() -> i64  // 43
+do syserr_unknown_flag() -> i64  // 44
+do syserr_missing_value() -> i64  // 45
+do syserr_exec_failed() -> i64  // 46
+do syserr_io() -> i64  // 47
+do syserr_perm() -> i64  // 48
+do syserr_name(code: i64) -> string  // 50
+do proc_decode_status(raw_val: i64) -> ProcStatus  // 72
+
+### Environment Variables (Safe Wrappers)
+raw do env_get_raw(name: string) -> OptionStr  // 99
+do env_get(name: string) -> OptionStr  // 110
+do env_get_or(name: string, fallback: string) -> string  // 114
+do env_has(name: string) -> bool  // 121
+raw do env_set(name: string, val: string) -> ResultBool  // 128
+raw do env_unset(name: string) -> ResultBool  // 135
+
+### Machine Info & OS Cryptographic Randomness (/dev/urandom)
+raw do sys_pid() -> i64  // 146
+raw do sys_ppid() -> i64  // 152
+raw do sys_uid() -> i64  // 158
+raw do sys_euid() -> i64  // 164
+raw do sys_conf_raw(id: i32) -> i64  // 172
+do sys_page_size() -> i64  // 178
+do sys_cpu_count() -> i64  // 179
+do sys_total_ram_mb() -> i64  // 181
+do sys_avail_ram_mb() -> i64  // 188
+do sys_random_u64() -> ResultI64  // 196
+
+### Terminal Detection & Auto-Disabling ANSI Colors
+raw do term_isatty_fd(fd: i32) -> bool  // 221
+do term_stdin_is_tty() -> bool  // 227
+do term_is_tty() -> bool  // 228
+do term_stderr_is_tty() -> bool  // 229
+do term_color_enabled() -> bool  // 231
+do term_ansi(code: string) -> string  // 239
+do term_green(text: string) -> string  // 244
+do term_red(text: string) -> string  // 255
+do term_cyan(text: string) -> string  // 266
+
+### Real Processes (stdin feed, separate stdout/stderr, timeout)
+raw do proc_run_raw(cmd: string) -> i64  // 281
+do proc_run(cmd: string) -> ProcStatus  // 287
+do shell_quote(path: string) -> string  // 291
+do proc_run_capture(cmd: string, out_path: string, err_path: string) -> ProcStatus  // 309
+do proc_run_with_stdin(cmd: string, stdin_path: string, out_path: string, err_path: string) -> ProcStatus  // 319
+do proc_run_timeout(cmd: string, timeout_sec: i64) -> ProcStatus  // 331
+
+### Permissions, Links, Temp Files, Atomic Write, Parent Search & Glob
+raw do fs_chmod(path: string, mode: i32) -> ResultBool  // 346
+raw do fs_symlink(target: string, linkpath: string) -> ResultBool  // 353
+raw do fs_hardlink(oldpath: string, newpath: string) -> ResultBool  // 360
+raw do fs_unlink(path: string) -> ResultBool  // 367
+do fs_temp_path(prefix: string) -> string  // 374
+do fs_write_atomic(path: string, content: string) -> ResultI64  // 386
+do fs_find_up(start_dir: string, target_name: string, max_levels: i64) -> OptionStr  // 406
+do glob_match_at(pat: string, pi: i64, txt: string, ti: i64) -> bool  // 433
+do glob_match(pattern: string, text: string) -> bool  // 479
+
+### Exclusive Lockfile with Timeout (prevents parallel build races!)
+raw do sys_sleep_ms_raw(ms: i64)  // 487
+do lock_is_held(lock_path: string) -> bool  // 492
+raw do lock_try_acquire(lock_path: string) -> ResultBool  // 496
+do lock_acquire_timeout_ms(lock_path: string, timeout_ms: i64) -> ResultBool  // 509
+do lock_release(lock_path: string) -> ResultBool  // 522
+
+### Levenshtein Edit Distance & CLI Suggestion Helper
+do str_edit_distance(a: string, b: string) -> i64  // 531
+do arg_is_flag(tok: string) -> bool  // 565
+do arg_is_long_flag(tok: string) -> bool  // 569
+do arg_is_sentinel(tok: string) -> bool  // 573
+do arg_is_short_group(tok: string) -> bool  // 577
+do arg_suggest_closest(unknown: string, c1: string, c2: string, c3: string) -> string  // 581
+do arg_help_line(short_f: string, long_f: string, desc: string) -> string  // 593
+
+### Extern C declarations (private FFI surface)
+extern do getenv(name: string) -> string  // 18
+extern do setenv(name: string, val: string, overwrite: i32) -> i32  // 19
+extern do unsetenv(name: string) -> i32  // 20
+extern do system(cmd: string) -> i32  // 21
+extern do isatty(fd: i32) -> i32  // 22
+extern do getpid() -> i32  // 23
+extern do getppid() -> i32  // 24
+extern do getuid() -> i32  // 25
+extern do geteuid() -> i32  // 26
+extern do sysconf(name: i32) -> i64  // 27
+extern do chmod(path: string, mode: i32) -> i32  // 28
+extern do symlink(target: string, linkpath: string) -> i32  // 29
+extern do link(oldpath: string, newpath: string) -> i32  // 30
+extern do unlink(path: string) -> i32  // 31
+extern do open(path: string, flags: i32, mode: i32) -> i32  // 32
+extern do close(fd: i32) -> i32  // 33
+extern do usleep(usec: i32) -> i32  // 34
+
+## src/std/time.stobx (760 lines, 124 functions)
+import "src/std/time.stobx";
+Imports: src/std/result.stobx
+struct Stopwatch  // line 74
+struct FrameLimiter  // line 80
+struct Date  // line 88
+struct DateTime  // line 94
+
+### Error Codes & Constants
+do terr_none() -> i64  // 28
+do terr_negative() -> i64  // 29
+do terr_overflow() -> i64  // 30
+do terr_underflow() -> i64  // 31
+do terr_div_zero() -> i64  // 32
+do terr_invalid_date() -> i64  // 33
+do terr_invalid_time() -> i64  // 34
+do terr_invalid_fps() -> i64  // 35
+do terr_invalid_range() -> i64  // 36
+do terr_name(code: i64) -> string  // 38
+do time_res_status(r: ResultI64) -> string  // 51
+do ns_per_us() -> i64  // 58
+do ns_per_ms() -> i64  // 59
+do ns_per_sec() -> i64  // 60
+do ns_per_min() -> i64  // 61
+do ns_per_hour() -> i64  // 62
+do ns_per_day() -> i64  // 63
+do secs_per_min() -> i64  // 65
+do secs_per_hour() -> i64  // 66
+do secs_per_day() -> i64  // 67
+do secs_per_week() -> i64  // 68
+
+### Clocks (raw isolated inside, public API 100% safe)
+raw do clock_wall_sec_raw() -> i64  // 107
+raw do clock_cpu_ticks_raw() -> i64  // 113
+raw do sleep_us_raw(usec: i64)  // 119
+do clock_wall_sec() -> i64  // 124
+do clock_wall_ms() -> i64  // 128
+do clock_wall_ns() -> i64  // 132
+do clock_proc_us() -> i64  // 137
+do clock_proc_ms() -> i64  // 141
+do clock_proc_ns() -> i64  // 145
+do clock_mono_us() -> i64  // 149
+do clock_mono_ms() -> i64  // 153
+do clock_mono_ns() -> i64  // 157
+do clock_elapsed_ns(start_ns: i64) -> i64  // 161
+do clock_elapsed_ms(start_ns: i64) -> i64  // 167
+
+### Checked Durations (nanoseconds, rejects negatives & overflow)
+do dur_from_ns(ns: i64) -> ResultI64  // 175
+do dur_from_us(us: i64) -> ResultI64  // 180
+do dur_from_ms(ms: i64) -> ResultI64  // 186
+do dur_from_sec(s: i64) -> ResultI64  // 192
+do dur_from_min(m: i64) -> ResultI64  // 198
+do dur_from_hours(h: i64) -> ResultI64  // 204
+do dur_from_days(d: i64) -> ResultI64  // 210
+do dur_to_us(ns: i64) -> i64  // 216
+do dur_to_ms(ns: i64) -> i64  // 217
+do dur_to_sec(ns: i64) -> i64  // 218
+do dur_to_min(ns: i64) -> i64  // 219
+do dur_to_hours(ns: i64) -> i64  // 220
+do dur_to_days(ns: i64) -> i64  // 221
+do dur_subsec_ns(ns: i64) -> i64  // 222
+do dur_subsec_ms(ns: i64) -> i64  // 223
+do dur_is_zero(ns: i64) -> bool  // 224
+do dur_eq(a: i64, b: i64) -> bool  // 225
+do dur_cmp(a: i64, b: i64) -> Ordering  // 226
+do dur_add(a: i64, b: i64) -> ResultI64  // 228
+do dur_sub_checked(a: i64, b: i64) -> ResultI64  // 234
+do dur_sub_saturating(a: i64, b: i64) -> i64  // 240
+do dur_mul(a: i64, factor: i64) -> ResultI64  // 245
+do dur_div(a: i64, divisor: i64) -> ResultI64  // 252
+do dur_clamp(ns: i64, lo: i64, hi: i64) -> ResultI64  // 258
+do dur_min(a: i64, b: i64) -> i64  // 265
+do dur_max(a: i64, b: i64) -> i64  // 270
+
+### Sleep, Deadlines & Retry Backoff
+do sleep_us(us: i64) -> ResultBool  // 279
+do sleep_ms(ms: i64) -> ResultBool  // 286
+do sleep_ns(ns: i64) -> ResultBool  // 293
+do sleep_sec(s: i64) -> ResultBool  // 301
+do sleep_until_mono_ns(target_ns: i64) -> ResultBool  // 312
+do deadline_from_now_ms(timeout_ms: i64) -> ResultI64  // 318
+do deadline_is_expired(deadline_ms: i64) -> bool  // 323
+do deadline_remaining_ms(deadline_ms: i64) -> i64  // 327
+do backoff_constant_ms(base_ms: i64) -> i64  // 333
+do backoff_linear_ms(base_ms: i64, attempt: i64) -> i64  // 338
+do backoff_exponential_ms(base_ms: i64, attempt: i64, max_ms: i64) -> i64  // 343
+
+### Stopwatch, Laps & 60 FPS Frame Limiter
+do sw_new() -> Stopwatch  // 363
+do sw_start(edit sw: Stopwatch)  // 367
+do sw_stop(edit sw: Stopwatch)  // 374
+do sw_reset(edit sw: Stopwatch)  // 382
+do sw_restart(edit sw: Stopwatch)  // 388
+do sw_is_running(read sw: Stopwatch) -> bool  // 394
+do sw_elapsed_ns(read sw: Stopwatch) -> i64  // 398
+do sw_elapsed_ms(read sw: Stopwatch) -> i64  // 405
+do sw_lap_record(edit sw: Stopwatch, edit laps: List<i64>) -> i64  // 409
+do laps_count(read laps: List<i64>) -> i64  // 418
+do laps_total_ns(read laps: List<i64>) -> i64  // 422
+do laps_min_ns(read laps: List<i64>) -> OptionI64  // 433
+do laps_max_ns(read laps: List<i64>) -> OptionI64  // 445
+do laps_avg_ns(read laps: List<i64>) -> OptionI64  // 457
+do fps_limiter_new(target_fps: i64) -> FrameLimiter  // 463
+do fps_begin_frame(edit lim: FrameLimiter)  // 476
+do fps_end_frame_sleep(edit lim: FrameLimiter) -> i64  // 480
+do fps_delta_ms(read lim: FrameLimiter) -> f64  // 493
+
+### Exact Gregorian Calendar (Howard Hinnant algorithm)
+do is_leap_year(year: i64) -> bool  // 501
+do days_in_year(year: i64) -> i64  // 507
+do days_in_month(year: i64, month: i64) -> i64  // 512
+do date_validate(year: i64, month: i64, day: i64) -> ResultBool  // 527
+do time_validate(hour: i64, minute: i64, second: i64) -> ResultBool  // 534
+do date_make(year: i64, month: i64, day: i64) -> Date  // 541
+do day_of_year(year: i64, month: i64, day: i64) -> i64  // 545
+do date_quarter(month: i64) -> i64  // 555
+do month_name(month: i64) -> string  // 562
+do date_to_days_since_epoch(year: i64, month: i64, day: i64) -> i64  // 579
+do days_since_epoch_to_date(z_in: i64) -> Date  // 594
+do day_of_week(year: i64, month: i64, day: i64) -> i64  // 611
+do day_of_week_name(dow: i64) -> string  // 618
+do is_weekend(year: i64, month: i64, day: i64) -> bool  // 629
+do date_week_of_year(year: i64, month: i64, day: i64) -> i64  // 634
+do date_to_unix_sec(year: i64, month: i64, day: i64) -> ResultI64  // 639
+do unix_sec_to_date(sec: i64) -> Date  // 645
+do datetime_from_unix_sec(sec: i64) -> DateTime  // 651
+do datetime_to_unix_sec(read dt: DateTime) -> ResultI64  // 672
+do datetime_now_utc() -> DateTime  // 681
+do date_now_utc() -> Date  // 685
+do date_add_days(read d: Date, delta: i64) -> Date  // 689
+do date_sub_days(read d: Date, delta: i64) -> Date  // 694
+do date_next_day(read d: Date) -> Date  // 698
+do date_prev_day(read d: Date) -> Date  // 702
+do date_add_months(read d: Date, delta_months: i64) -> Date  // 706
+do date_add_years(read d: Date, delta_years: i64) -> Date  // 721
+do date_diff_days(read a: Date, read b: Date) -> i64  // 729
+do date_cmp(read a: Date, read b: Date) -> Ordering  // 735
+do date_eq(read a: Date, read b: Date) -> bool  // 742
+do date_start_of_month(read d: Date) -> Date  // 746
+do date_end_of_month(read d: Date) -> Date  // 750
+do date_start_of_year(year: i64) -> Date  // 754
+do date_end_of_year(year: i64) -> Date  // 758
+
+### Extern C declarations (private FFI surface)
+extern do time(tloc: i64) -> i64  // 20
+extern do clock() -> i64  // 21
+extern do usleep(usec: i32) -> i32  // 22
+
+## src/std/vec.stobx (384 lines, 151 functions)
+import "src/std/vec.stobx";
+struct Vec2  // line 8
+struct Vec3  // line 9
+struct Vec4  // line 10
+struct Vec2f  // line 11
+struct Vec3f  // line 12
+struct Vec4f  // line 13
+struct Rect  // line 14
+struct Rectf  // line 15
+struct Circle  // line 16
+struct Circlef  // line 17
+
+### General
+do _vs_abs_i(auto a: i64) -> i64  // 20
+do _vs_min_i(auto a: i64, auto b: i64) -> i64  // 21
+do _vs_max_i(auto a: i64, auto b: i64) -> i64  // 22
+do _vs_clamp_i(auto v: i64, auto lo: i64, auto hi: i64) -> i64  // 23
+do _vs_abs_f(auto a: f64) -> f64  // 28
+do _vs_min_f(auto a: f64, auto b: f64) -> f64  // 29
+do _vs_max_f(auto a: f64, auto b: f64) -> f64  // 30
+do _vs_clamp_f(auto v: f64, auto lo: f64, auto hi: f64) -> f64  // 31
+do _vs_sqrt(auto x: f64) -> f64  // 36
+do _vs_sin(auto x: f64) -> f64  // 44
+do _vs_cos(auto x: f64) -> f64  // 62
+
+### Vec2 (i64)
+do vec2(auto x: i64, auto y: i64) -> Vec2  // 65
+do vec2_zero() -> Vec2  // 66
+do vec2_one() -> Vec2  // 67
+do vec2_up() -> Vec2  // 68
+do vec2_down() -> Vec2  // 69
+do vec2_left() -> Vec2  // 70
+do vec2_right() -> Vec2  // 71
+do vec2_add(read a: Vec2, read b: Vec2) -> Vec2  // 73
+do vec2_sub(read a: Vec2, read b: Vec2) -> Vec2  // 74
+do vec2_mul(read a: Vec2, read b: Vec2) -> Vec2  // 75
+do vec2_mul_scalar(read a: Vec2, auto s: i64) -> Vec2  // 76
+do vec2_div_scalar(read a: Vec2, auto s: i64) -> Vec2  // 77
+do vec2_neg(read a: Vec2) -> Vec2  // 81
+do vec2_abs(read a: Vec2) -> Vec2  // 82
+do vec2_min(read a: Vec2, read b: Vec2) -> Vec2  // 83
+do vec2_max(read a: Vec2, read b: Vec2) -> Vec2  // 84
+do vec2_dot(read a: Vec2, read b: Vec2) -> i64  // 85
+do vec2_cross(read a: Vec2, read b: Vec2) -> i64  // 86
+do vec2_len_sq(read a: Vec2) -> i64  // 87
+do vec2_dist_sq(read a: Vec2, read b: Vec2) -> i64  // 88
+do vec2_manhattan(read a: Vec2, read b: Vec2) -> i64  // 93
+do vec2_chebyshev(read a: Vec2, read b: Vec2) -> i64  // 94
+do vec2_is_zero(read a: Vec2) -> bool  // 95
+do vec2_eq(read a: Vec2, read b: Vec2) -> bool  // 96
+do vec2_perp_left(read a: Vec2) -> Vec2  // 97
+do vec2_perp_right(read a: Vec2) -> Vec2  // 98
+do vec2_reflect_x(read a: Vec2) -> Vec2  // 99
+do vec2_reflect_y(read a: Vec2) -> Vec2  // 100
+do vec2_swap_xy(read a: Vec2) -> Vec2  // 101
+do vec2_lerp(read a: Vec2, read b: Vec2, auto t: i64, auto scale: i64) -> Vec2  // 102
+do vec2_in_rect(read p: Vec2, read r: Rect) -> bool  // 106
+do vec2_add_to(edit dst: Vec2, read src: Vec2)  // 109
+do vec2_sub_to(edit dst: Vec2, read src: Vec2)  // 110
+do vec2_scale_by(edit dst: Vec2, auto s: i64)  // 111
+do vec2_clamp_bounds(edit dst: Vec2, auto min_x: i64, auto max_x: i64, auto min_y: i64, auto max_y: i64)  // 112
+do vec2_move_toward(edit dst: Vec2, read target: Vec2, auto step: i64)  // 116
+
+### Vec3 (i64)
+do vec3(auto x: i64, auto y: i64, auto z: i64) -> Vec3  // 126
+do vec3_zero() -> Vec3  // 127
+do vec3_one() -> Vec3  // 128
+do vec3_add(read a: Vec3, read b: Vec3) -> Vec3  // 129
+do vec3_sub(read a: Vec3, read b: Vec3) -> Vec3  // 130
+do vec3_mul(read a: Vec3, read b: Vec3) -> Vec3  // 131
+do vec3_mul_scalar(read a: Vec3, auto s: i64) -> Vec3  // 132
+do vec3_neg(read a: Vec3) -> Vec3  // 133
+do vec3_abs(read a: Vec3) -> Vec3  // 134
+do vec3_min(read a: Vec3, read b: Vec3) -> Vec3  // 135
+do vec3_max(read a: Vec3, read b: Vec3) -> Vec3  // 138
+do vec3_dot(read a: Vec3, read b: Vec3) -> i64  // 141
+do vec3_cross(read a: Vec3, read b: Vec3) -> Vec3  // 142
+do vec3_len_sq(read a: Vec3) -> i64  // 149
+do vec3_dist_sq(read a: Vec3, read b: Vec3) -> i64  // 150
+do vec3_manhattan(read a: Vec3, read b: Vec3) -> i64  // 156
+do vec3_eq(read a: Vec3, read b: Vec3) -> bool  // 159
+do vec3_is_zero(read a: Vec3) -> bool  // 160
+do vec3_lerp(read a: Vec3, read b: Vec3, auto t: i64, auto scale: i64) -> Vec3  // 161
+do vec3_add_to(edit dst: Vec3, read src: Vec3)  // 169
+do vec3_sub_to(edit dst: Vec3, read src: Vec3)  // 170
+do vec3_scale_by(edit dst: Vec3, auto s: i64)  // 171
+
+### Vec4 (i64)
+do vec4(auto x: i64, auto y: i64, auto z: i64, auto w: i64) -> Vec4  // 174
+do vec4_zero() -> Vec4  // 175
+do vec4_add(read a: Vec4, read b: Vec4) -> Vec4  // 176
+do vec4_sub(read a: Vec4, read b: Vec4) -> Vec4  // 177
+do vec4_mul_scalar(read a: Vec4, auto s: i64) -> Vec4  // 178
+do vec4_dot(read a: Vec4, read b: Vec4) -> i64  // 179
+do vec4_len_sq(read a: Vec4) -> i64  // 180
+do vec4_eq(read a: Vec4, read b: Vec4) -> bool  // 181
+
+### Vec2f (f64)
+do vec2f(auto x: f64, auto y: f64) -> Vec2f  // 184
+do vec2f_zero() -> Vec2f  // 185
+do vec2f_one() -> Vec2f  // 186
+do vec2f_add(read a: Vec2f, read b: Vec2f) -> Vec2f  // 187
+do vec2f_sub(read a: Vec2f, read b: Vec2f) -> Vec2f  // 188
+do vec2f_mul(read a: Vec2f, read b: Vec2f) -> Vec2f  // 189
+do vec2f_scale(read a: Vec2f, auto s: f64) -> Vec2f  // 190
+do vec2f_neg(read a: Vec2f) -> Vec2f  // 191
+do vec2f_dot(read a: Vec2f, read b: Vec2f) -> f64  // 192
+do vec2f_cross(read a: Vec2f, read b: Vec2f) -> f64  // 193
+do vec2f_len_sq(read a: Vec2f) -> f64  // 194
+do vec2f_len(read a: Vec2f) -> f64  // 195
+do vec2f_dist_sq(read a: Vec2f, read b: Vec2f) -> f64  // 196
+do vec2f_dist(read a: Vec2f, read b: Vec2f) -> f64  // 201
+do vec2f_normalize(read a: Vec2f) -> Vec2f  // 202
+do vec2f_lerp(read a: Vec2f, read b: Vec2f, auto t: f64) -> Vec2f  // 207
+do vec2f_perp_left(read a: Vec2f) -> Vec2f  // 210
+do vec2f_perp_right(read a: Vec2f) -> Vec2f  // 211
+do vec2f_rotate(read a: Vec2f, auto rad: f64) -> Vec2f  // 212
+do vec2f_reflect(read v: Vec2f, read n: Vec2f) -> Vec2f  // 217
+do vec2f_project(read a: Vec2f, read onto: Vec2f) -> Vec2f  // 221
+do vec2f_clamp_len(read a: Vec2f, auto max_len: f64) -> Vec2f  // 227
+do vec2f_eq_eps(read a: Vec2f, read b: Vec2f, auto eps: f64) -> bool  // 233
+do vec2f_add_to(edit dst: Vec2f, read src: Vec2f)  // 236
+do vec2f_sub_to(edit dst: Vec2f, read src: Vec2f)  // 237
+do vec2f_scale_by(edit dst: Vec2f, auto s: f64)  // 238
+do vec2f_normalize_inplace(edit dst: Vec2f)  // 239
+
+### Vec3f (f64)
+do vec3f(auto x: f64, auto y: f64, auto z: f64) -> Vec3f  // 247
+do vec3f_zero() -> Vec3f  // 248
+do vec3f_add(read a: Vec3f, read b: Vec3f) -> Vec3f  // 249
+do vec3f_sub(read a: Vec3f, read b: Vec3f) -> Vec3f  // 250
+do vec3f_scale(read a: Vec3f, auto s: f64) -> Vec3f  // 251
+do vec3f_dot(read a: Vec3f, read b: Vec3f) -> f64  // 252
+do vec3f_cross(read a: Vec3f, read b: Vec3f) -> Vec3f  // 253
+do vec3f_len_sq(read a: Vec3f) -> f64  // 260
+do vec3f_len(read a: Vec3f) -> f64  // 261
+do vec3f_dist(read a: Vec3f, read b: Vec3f) -> f64  // 262
+do vec3f_normalize(read a: Vec3f) -> Vec3f  // 268
+do vec3f_lerp(read a: Vec3f, read b: Vec3f, auto t: f64) -> Vec3f  // 273
+do vec3f_reflect(read v: Vec3f, read n: Vec3f) -> Vec3f  // 276
+do vec3f_add_to(edit dst: Vec3f, read src: Vec3f)  // 280
+do vec3f_scale_by(edit dst: Vec3f, auto s: f64)  // 281
+
+### Vec4f (f64)
+do vec4f(auto x: f64, auto y: f64, auto z: f64, auto w: f64) -> Vec4f  // 284
+do vec4f_dot(read a: Vec4f, read b: Vec4f) -> f64  // 285
+do vec4f_len_sq(read a: Vec4f) -> f64  // 286
+do vec4f_len(read a: Vec4f) -> f64  // 287
+do vec4f_lerp(read a: Vec4f, read b: Vec4f, auto t: f64) -> Vec4f  // 288
+
+### Rect (i64) & Rectf (f64)
+do rect_new(auto x: i64, auto y: i64, auto w: i64, auto h: i64) -> Rect  // 293
+do rect_area(read r: Rect) -> i64  // 294
+do rect_perimeter(read r: Rect) -> i64  // 295
+do rect_left(read r: Rect) -> i64  // 296
+do rect_right(read r: Rect) -> i64  // 297
+do rect_top(read r: Rect) -> i64  // 298
+do rect_bottom(read r: Rect) -> i64  // 299
+do rect_center(read r: Rect) -> Vec2  // 300
+do rect_contains(read r: Rect, read p: Vec2) -> bool  // 301
+do rect_intersects(read a: Rect, read b: Rect) -> bool  // 304
+do rect_intersection_area(read a: Rect, read b: Rect) -> i64  // 307
+do rect_merge(read a: Rect, read b: Rect) -> Rect  // 315
+do rect_expand(read r: Rect, auto pad: i64) -> Rect  // 322
+do rect_translate(edit r: Rect, read d: Vec2)  // 325
+do rectf_new(auto x: f64, auto y: f64, auto w: f64, auto h: f64) -> Rectf  // 327
+do rectf_area(read r: Rectf) -> f64  // 328
+do rectf_intersects(read a: Rectf, read b: Rectf) -> bool  // 329
+
+### Circle (i64) & Circlef (f64)
+do circle_new(auto x: i64, auto y: i64, auto r: i64) -> Circle  // 334
+do circle_contains(read c: Circle, read p: Vec2) -> bool  // 335
+do circle_intersects(read a: Circle, read b: Circle) -> bool  // 340
+do circle_intersects_rect(read c: Circle, read r: Rect) -> bool  // 346
+do circlef_new(auto x: f64, auto y: f64, auto r: f64) -> Circlef  // 354
+do circlef_area(read c: Circlef) -> f64  // 355
+do circlef_circum(read c: Circlef) -> f64  // 356
+do circlef_intersects(read a: Circlef, read b: Circlef) -> bool  // 357
+
+### Batch List<Vec2> Helpers
+do vec2_list_sum(read pts: List<Vec2>) -> Vec2  // 365
+do vec2_list_translate(edit pts: List<Vec2>, read delta: Vec2)  // 376
+
+## src/std/compiler/diag.stobx (2377 lines, 141 functions)
+import "src/std/compiler/diag.stobx";
+Imports: src/std/result.stobx, src/std/string.stobx
+struct SourcePos  // line 224
+struct Span  // line 225
+struct SourceMap  // line 283
+struct FixEdit  // line 605
+struct Label  // line 625
+struct Diagnostic  // line 627
+struct Suggester  // line 753
+struct DiagBag  // line 1072
+struct CodeDef  // line 1515
+struct LintRule  // line 1528
+struct MacroFrame  // line 1543
+struct MacroTable  // line 1549
+struct FixSet  // line 1565
+struct ChildDiag  // line 1667
+struct OwnedLabel  // line 1675
+struct OwnedFix  // line 1680
+struct V4Record  // line 1685
+struct DiagConfig  // line 1696
+struct DiagStore  // line 1707
+struct DiagMark  // line 2304
+enum Stage  // line 23
+enum Severity  // line 24
+enum FixConfidence  // line 25
+enum DiagFilter  // line 26
+enum DiagColorMode  // line 27
+enum LintLevel  // line 1513
+
+### Core Enums
+do stage_name(st: Stage) -> string  // 29
+do stage_index(st: Stage) -> i64  // 41
+do sev_name(sev: Severity) -> string  // 53
+do sev_rank(sev: Severity) -> i64  // 63
+do sev_ansi(sev: Severity) -> string  // 73
+do fix_conf_name(fc: FixConfidence) -> string  // 83
+do filter_allows(flt: DiagFilter, sev: Severity) -> bool  // 92
+do color_enabled(mode: DiagColorMode, tty_hint: bool) -> bool  // 101
+
+### Text & UTF-8 Primitives
+do diag_str_eq(a: string, b: string) -> bool  // 113
+do diag_utf8_cont(b: i64) -> bool  // 124
+do diag_utf8_width(b: i64) -> i64  // 126
+do diag_utf8_lead_val(b: i64, w: i64) -> i64  // 133
+do diag_is_bidi_or_c1(cp: i64) -> bool  // 140
+do diag_cp_width(cp: i64) -> i64  // 149
+do diag_decode(s: string, edit out: List<i64>)  // 182
+do diag_spaces(edit sb: StringBuilder, n: i64)  // 200
+do diag_paint(ansi: string, text: string, use_color: bool) -> string  // 205
+do diag_color_wrap(sev: Severity, text: string, use_color: bool) -> string  // 216
+
+### SourcePos & Span
+do span_empty() -> Span  // 227
+do span_make(file_id: i64, start_off: i64, end_off: i64) -> Span  // 229
+do span_is_valid(read sp: Span) -> bool  // 237
+do span_byte_len(read sp: Span) -> i64  // 239
+do span_merge(read a: Span, read b: Span) -> Span  // 244
+do src_offset_to_pos(source: string, target_offset: i64) -> SourcePos  // 255
+do src_gutter_width(line_num: i64) -> i64  // 272
+
+### Indexed SourceMap (O(log n) line lookup + real tab stops)
+do smap_new() -> SourceMap  // 296
+do smap_add_file(edit sm: SourceMap, path: string, source: string) -> i64  // 307
+do smap_has(read sm: SourceMap, file_id: i64) -> bool  // 332
+do smap_file_path(read sm: SourceMap, file_id: i64) -> string  // 336
+do smap_clamp(read sm: SourceMap, file_id: i64, off: i64) -> i64  // 346
+do smap_line_of(read sm: SourceMap, file_id: i64, off: i64) -> i64  // 353
+do smap_line_start(read sm: SourceMap, file_id: i64, line: i64) -> i64  // 367
+do smap_line_end(read sm: SourceMap, file_id: i64, line: i64) -> i64  // 371
+do smap_pos(read sm: SourceMap, file_id: i64, off: i64) -> SourcePos  // 381
+do smap_cells(read sm: SourceMap, file_id: i64, from: i64, to: i64) -> i64  // 397
+do diag_sanitize_str(s: string) -> string  // 425
+do diag_push_str_cells(edit sb: StringBuilder, s: string, start_cells: i64) -> i64  // 473
+do smap_push_range_at(edit sb: StringBuilder, read sm: SourceMap, file_id: i64, from: i64, to: i64, start_cells: i64) -> i64  // 535
+do smap_push_range(edit sb: StringBuilder, read sm: SourceMap, file_id: i64, from: i64, to: i64)  // 597
+
+### Fix-It (UTF-8 boundary-safe direct source edit)
+do fix_apply_to_source(source: string, start_off: i64, end_off: i64, replacement: string) -> ResultStr  // 607
+
+### Diagnostic Model & Stage Constructors
+do label_none() -> Label  // 646
+do diag_make(stage: Stage, sev: Severity, code: string, msg: string, sp: Span, hint: string) -> Diagnostic  // 648
+do diag_set_label(edit dg: Diagnostic, msg: string)  // 660
+do diag_set_why(edit dg: Diagnostic, why_s: string)  // 661
+do diag_set_note(edit dg: Diagnostic, note_s: string)  // 662
+do diag_add_secondary(edit dg: Diagnostic, sp: Span, msg: string)  // 664
+do diag_set_fix(edit dg: Diagnostic, start_off: i64, end_off: i64, repl: string, conf: FixConfidence)  // 672
+do diag_label_total(read dg: Diagnostic) -> i64  // 680
+do diag_label_at(read dg: Diagnostic, i: i64) -> Label  // 682
+do diag_lexer_err(code: string, msg: string, sp: Span, hint: string) -> Diagnostic  // 689
+do diag_parser_err(code: string, msg: string, sp: Span, hint: string) -> Diagnostic  // 692
+do diag_semantic_err(code: string, msg: string, sp: Span, hint: string) -> Diagnostic  // 695
+do diag_ownership_err(code: string, msg: string, sp: Span, hint: string) -> Diagnostic  // 698
+do diag_codegen_err(code: string, msg: string, sp: Span, hint: string) -> Diagnostic  // 701
+do diag_linker_err(code: string, msg: string, sp: Span, hint: string) -> Diagnostic  // 704
+do diag_warn(stage: Stage, code: string, msg: string, sp: Span, hint: string) -> Diagnostic  // 707
+do diag_fatal(stage: Stage, code: string, msg: string, sp: Span) -> Diagnostic  // 710
+
+### Damerau-Levenshtein "did you mean" (UTF-8 / Arabic-aware)
+do diag_edit_dist(a: string, b: string) -> i64  // 718
+do sug_new(name: string) -> Suggester  // 755
+do sug_offer(edit sg: Suggester, candidate: string)  // 763
+do sug_result(read sg: Suggester) -> string  // 768
+do diag_did_you_mean(name: string, c1: string, c2: string, c3: string) -> string  // 770
+
+### Renderers (Compact 1-Line, Unified Multi-Span Text, JSON/LSP)
+do diag_code_doc_url(code: string) -> string  // 782
+do diag_render_compact(read dg: Diagnostic, read sm: SourceMap) -> string  // 784
+do diag_gutter(edit sb: StringBuilder, gw: i64, line_no: i64, sep: string, use_color: bool)  // 798
+do diag_source_line(edit sb: StringBuilder, read sm: SourceMap, file_id: i64, line: i64, gw: i64, use_color: bool)  // 807
+do diag_marker_row(edit sb: StringBuilder, gw: i64, indent: i64, width: i64, primary: bool, msg: string, sev: Severity, use_color: bool)  // 813
+do diag_labels_in_file(read dg: Diagnostic, file_id: i64, edit out: List<i64>)  // 828
+do diag_add_unique_line(edit lines: List<i64>, ln: i64)  // 848
+do diag_render_file(edit sb: StringBuilder, read dg: Diagnostic, read sm: SourceMap, file_id: i64, gw: i64, is_main: bool, sev: Severity, use_color: bool)  // 866
+do diag_render_fix(edit sb: StringBuilder, read dg: Diagnostic, read sm: SourceMap, gw: i64, use_color: bool)  // 938
+do diag_render_footer(edit sb: StringBuilder, gw: i64, kind: string, text: string, use_color: bool)  // 959
+do diag_render_full(read dg: Diagnostic, read sm: SourceMap, use_color: bool) -> string  // 966
+do diag_json_str(edit sb: StringBuilder, key: string, value: string)  // 1013
+do diag_json_int(edit sb: StringBuilder, key: string, value: i64)  // 1018
+do diag_json_span(edit sb: StringBuilder, read sm: SourceMap, read sp: Span)  // 1022
+do diag_render_json(read dg: Diagnostic, read sm: SourceMap) -> string  // 1032
+
+### DiagBag (exact dedup, allow_code, stable index sort, flush)
+do bag_new(max_errors: i64, max_warnings: i64) -> DiagBag  // 1085
+do bag_set_werror(edit bag: DiagBag, on: bool)  // 1105
+do bag_set_tty(edit bag: DiagBag, on: bool)  // 1106
+do bag_set_filter(edit bag: DiagBag, flt: DiagFilter)  // 1107
+do bag_set_color_mode(edit bag: DiagBag, mode: DiagColorMode)  // 1108
+do bag_allow_code(edit bag: DiagBag, code: string)  // 1109
+do bag_is_code_allowed(read bag: DiagBag, code: string) -> bool  // 1111
+do bag_dedup_hash(read dg: Diagnostic) -> i64  // 1119
+do bag_is_duplicate(read bag: DiagBag, read dg: Diagnostic, h: i64) -> bool  // 1131
+do bag_record(edit bag: DiagBag, read dg: Diagnostic) -> bool  // 1151
+do bag_sort_by_pos(edit bag: DiagBag)  // 1184
+do bag_render_text(read bag: DiagBag, read sm: SourceMap) -> string  // 1204
+do bag_flush_text(read bag: DiagBag, read sm: SourceMap)  // 1222
+do bag_flush_json(read bag: DiagBag, read sm: SourceMap) -> string  // 1224
+do bag_has_errors(read bag: DiagBag) -> bool  // 1243
+do bag_error_count(read bag: DiagBag) -> i64  // 1244
+do bag_warning_count(read bag: DiagBag) -> i64  // 1245
+do bag_deduped_count(read bag: DiagBag) -> i64  // 1246
+do bag_suppressed_count(read bag: DiagBag) -> i64  // 1247
+do bag_summary(read bag: DiagBag) -> string  // 1249
+
+### Hardened Code Registry, UTF-16, Full LSP JSON & Reset
+do diag_code_desc(code: string) -> string  // 1267
+do diag_is_known_code(code: string) -> bool  // 1307
+do diag_explain_code(code: string) -> string  // 1311
+do diag_utf16_col(read sm: SourceMap, file_id: i64, off: i64) -> i64  // 1317
+do lsp_severity(sev: Severity) -> i64  // 1360
+do diag_lsp_range_json(edit sb: StringBuilder, read sm: SourceMap, read sp: Span)  // 1368
+do diag_render_lsp_json(read dg: Diagnostic, read sm: SourceMap) -> string  // 1389
+do bag_reset(edit bag: DiagBag)  // 1425
+do bag_reset_all(edit bag: DiagBag)  // 1443
+
+### Span Geometry Helpers & URI Escaping
+do span_intersects(read a: Span, read b: Span) -> bool  // 1457
+do span_contains(read outer: Span, read inner: Span) -> bool  // 1463
+do span_shrink(read sp: Span, left: i64, right: i64) -> Span  // 1469
+do diag_uri_hex(v: i64) -> i64  // 1479
+do diag_path_to_file_uri(path: string) -> string  // 1484
+
+### compiler V4 Engine (Unlimited Labels, Multi-Fix, Children,
+do code_def_lookup(code: string) -> CodeDef  // 1521
+do lint_level_rank(lv: LintLevel) -> i64  // 1533
+do macro_table_new() -> MacroTable  // 1553
+do macro_push(edit mt: MacroTable, call_sp: Span, name: string, parent_id: i64) -> i64  // 1557
+do fixset_new() -> FixSet  // 1569
+do fixset_add(edit fs: FixSet, sp: Span, repl: string, conf: FixConfidence)  // 1573
+do diag_spans_conflict(read a: Span, read b: Span) -> bool  // 1577
+do fixset_has_conflict_in_file(read fs: FixSet, file_id: i64) -> bool  // 1584
+do fixset_has_conflict(read fs: FixSet) -> bool  // 1602
+do fixset_apply_file(read fs: FixSet, file_id: i64, source: string) -> ResultStr  // 1616
+do diag_config_default() -> DiagConfig  // 1703
+do store_new_with_id(id: i64) -> DiagStore  // 1721
+do store_set_rule(edit st: DiagStore, code: string, lv: LintLevel)  // 1739
+do store_lookup_rule(read st: DiagStore, code: string, default_sev: Severity) -> LintLevel  // 1752
+do store_begin(edit st: DiagStore, stage: Stage, sev: Severity, code: string, msg: string, hint: string, sp: Span, macro_id: i64) -> i64  // 1765
+do store_add_label(edit st: DiagStore, id: i64, sp: Span, msg: string, is_primary: bool)  // 1824
+do store_add_fix(edit st: DiagStore, id: i64, sp: Span, repl: string, conf: FixConfidence)  // 1844
+do store_add_child(edit st: DiagStore, parent_id: i64, sev: Severity, code: string, msg: string, sp: Span)  // 1862
+do store_summary(read st: DiagStore) -> string  // 1882
+do diag_source_line_cfg(edit sb: StringBuilder, read sm: SourceMap, file_id: i64, line: i64, gw: i64, tab_w: i64, max_cols: i64, use_color: bool)  // 1894
+do smap_add_or_get_file(edit sm: SourceMap, path: string, source: string) -> i64  // 1968
+do store_label_count_for(read st: DiagStore, id: i64) -> i64  // 1978
+do store_fix_count_for(read st: DiagStore, id: i64) -> i64  // 1989
+do store_child_count_for(read st: DiagStore, id: i64) -> i64  // 2000
+do store_sort_indices(read st: DiagStore) -> List<i64>  // 2011
+do store_render_v4(read st: DiagStore, id: i64, read sm: SourceMap, read mt: MacroTable, read cfg: DiagConfig) -> string  // 2038
+do store_render_json(read st: DiagStore, id: i64, read sm: SourceMap) -> string  // 2236
+do store_count(read st: DiagStore) -> i64  // 2314
+do store_mark(read st: DiagStore) -> DiagMark  // 2318
+do store_rollback(edit st: DiagStore, read mk: DiagMark) -> bool  // 2330
+
+## src/std/compiler/lexer.stobx (864 lines, 43 functions)
+import "src/std/compiler/lexer.stobx";
+Imports: src/std/compiler/diag.stobx
+struct Token  // line 40
+struct KeywordEntry  // line 129
+struct KeywordTable  // line 130
+struct OpEntry  // line 158
+struct OpTable  // line 159
+struct LexerConfig  // line 179
+struct Utf8Info  // line 293
+struct Lexer  // line 346
+enum TokKind  // line 25
+
+### Generic Token Model
+do tok_kind_name(k: TokKind) -> string  // 48
+do tok_text(read sm: SourceMap, read tok: Token) -> string  // 65
+
+### Helpers & Character Predicates
+do lex_has_ws(s: string) -> bool  // 81
+do lex_str_starts(s: string, prefix: string) -> bool  // 92
+do lex_str_contains_byte(s: string, b: i64) -> bool  // 103
+do lex_is_digit(b: i64) -> bool  // 113
+do lex_is_hex(b: i64) -> bool  // 114
+do lex_is_ascii_alpha(b: i64) -> bool  // 115
+do lex_is_cont(b: i64) -> bool  // 116
+do lex_hex_val(b: i64) -> i64  // 118
+
+### Configurable Keyword & Operator Tables
+do kw_table_new() -> KeywordTable  // 132
+do kw_add(edit kt: KeywordTable, word: string, tag: i64) -> bool  // 134
+do kw_lookup(read kt: KeywordTable, word: string) -> i64  // 148
+do op_table_new() -> OpTable  // 161
+do op_add(edit ot: OpTable, text: string, tag: i64) -> bool  // 163
+
+### LexerConfig & Validation
+do lex_config_default() -> LexerConfig  // 208
+do lex_is_ident_start(b: i64, read cfg: LexerConfig) -> bool  // 239
+do lex_is_ident_cont(b: i64, read cfg: LexerConfig) -> bool  // 243
+do lex_config_validate(read cfg: LexerConfig) -> string  // 247
+do lex_validate_tables(read cfg: LexerConfig, read kt: KeywordTable, read ot: OpTable) -> string  // 261
+
+### RFC 3629 UTF-8 Validation & Invisible/Bidi Detection
+do lex_decode_utf8_at(read sm: SourceMap, file_id: i64, off: i64, total_len: i64) -> Utf8Info  // 295
+do lex_is_bidi_cp(cp: i64) -> bool  // 328
+do lex_is_invisible_cp(cp: i64) -> bool  // 335
+
+### Lexer State & Uniform Error Recovery
+do lex_new(read sm: SourceMap, file_id: i64) -> Lexer  // 355
+do lex_eof(read lx: Lexer) -> bool  // 361
+do lex_peek(read lx: Lexer, read sm: SourceMap, off: i64) -> i64  // 363
+do lex_starts_with(read lx: Lexer, read sm: SourceMap, pat: string) -> bool  // 369
+do lex_advance(edit lx: Lexer, read sm: SourceMap) -> i64  // 381
+do lex_advance_n(edit lx: Lexer, read sm: SourceMap, n: i64)  // 390
+do lex_make_tok(read lx: Lexer, kind: TokKind, tag: i64, start_off: i64, s_line: i64, s_col: i64) -> Token  // 395
+do lex_warn_invis(read lx: Lexer, cp: i64, off: i64, n: i64, edit st: DiagStore)  // 399
+do lex_eat_literal_rest(edit lx: Lexer, read sm: SourceMap, read cfg: LexerConfig)  // 406
+do lex_scan_comment_utf8_byte(edit lx: Lexer, read sm: SourceMap, read cfg: LexerConfig, edit st: DiagStore, label: string)  // 419
+
+### Scanners
+do lex_validate_escape(edit lx: Lexer, read sm: SourceMap, read cfg: LexerConfig, edit st: DiagStore, esc_off: i64) -> bool  // 440
+do lex_consume_num_suffix(edit lx: Lexer, read sm: SourceMap, read cfg: LexerConfig)  // 484
+do lex_scan_digits_checked(edit lx: Lexer, read sm: SourceMap, read cfg: LexerConfig, edit st: DiagStore, base_mode: i64, s_off: i64) -> i64  // 492
+do lex_scan_number(edit lx: Lexer, read sm: SourceMap, read cfg: LexerConfig, edit st: DiagStore, s_off: i64, s_line: i64, s_col: i64) -> Token  // 539
+do lex_scan_ident(edit lx: Lexer, read sm: SourceMap, read cfg: LexerConfig, read kt: KeywordTable, edit st: DiagStore, s_off: i64, s_line: i64, s_col: i64) -> Token  // 609
+do lex_scan_quoted_str(edit lx: Lexer, read sm: SourceMap, read cfg: LexerConfig, edit st: DiagStore, quote_b: i64, s_off: i64, s_line: i64, s_col: i64) -> Token  // 640
+do lex_scan_char(edit lx: Lexer, read sm: SourceMap, read cfg: LexerConfig, edit st: DiagStore, s_off: i64, s_line: i64, s_col: i64) -> Token  // 682
+do lex_match_op(read lx: Lexer, read sm: SourceMap, read ot: OpTable) -> i64  // 725
+
+### Main Driver (lex_next / lex_all)
+do lex_next(edit lx: Lexer, read sm: SourceMap, read cfg: LexerConfig, read kt: KeywordTable, read ot: OpTable, edit st: DiagStore) -> Token  // 743
+do lex_all(read sm: SourceMap, file_id: i64, read cfg: LexerConfig, read kt: KeywordTable, read ot: OpTable, edit st: DiagStore) -> List<Token>  // 850
+
+## src/std/compiler/parser.stobx (1165 lines, 92 functions)
+import "src/std/compiler/parser.stobx";
+Imports: src/std/compiler/diag.stobx
+struct TokenView  // line 40
+struct PSpan  // line 49
+struct PNode  // line 73
+struct PEdge  // line 88
+struct PResult  // line 94
+struct JournalEntry  // line 101
+struct DelimPair  // line 112
+struct ModifierEntry  // line 114
+struct OpRuleEntry  // line 122
+struct KindHandlerEntry  // line 129
+struct NodeNameEntry  // line 134
+struct ParserConfig  // line 139
+struct NodeUndo  // line 183
+struct EdgeUndo  // line 188
+struct PCheckpoint  // line 193
+struct PParser  // line 210
+struct ModResult  // line 858
+
+### Frozen Constants & Core Data Model
+do pnode_none() -> i64  // 22
+do pspan_invalid_val() -> i64  // 23
+do pres_ok() -> i64  // 25
+do pres_no_match() -> i64  // 26
+do pres_error() -> i64  // 27
+do p_trailing_allow() -> i64  // 29
+do p_trailing_forbid() -> i64  // 30
+do p_assoc_left() -> i64  // 32
+do p_assoc_right() -> i64  // 33
+do p_assoc_none() -> i64  // 34
+do p_close_insert_only() -> i64  // 36
+do p_close_skip_same_line() -> i64  // 37
+do p_close_skip_to_sync() -> i64  // 38
+do pspan_invalid() -> PSpan  // 54
+do pspan_make(start: i64, end_off: i64) -> PSpan  // 55
+do pspan_is_valid(sp: PSpan) -> bool  // 56
+do pspan_contains(outer: PSpan, inner: PSpan) -> bool  // 57
+do pspan_from_tok(read tok: TokenView) -> PSpan  // 61
+do pspan_from_toks(read a: TokenView, read b: TokenView) -> PSpan  // 62
+do pspan_merge(a: PSpan, b: PSpan) -> PSpan  // 63
+do pres_make(status: i64, node: i64) -> PResult  // 99
+
+### Configuration & Registration Tables
+do parser_config_default(file_id: i64) -> ParserConfig  // 160
+do p_zero_counters() -> List<i64>  // 241
+do p_empty_tok(eof_kind: i64) -> TokenView  // 248
+do parser_new(cfg: ParserConfig, tokens: List<TokenView>, source: string) -> PParser  // 252
+do p_validate_config(read cfg: ParserConfig) -> bool  // 297
+do parser_lock(edit p: PParser) -> bool  // 325
+do parser_reset(edit p: PParser, tokens: List<TokenView>, source: string)  // 331
+do parser_reset_file(edit p: PParser, file_id: i64, tokens: List<TokenView>, source: string)  // 350
+do p_reg_sync(edit p: PParser, kind: i64) -> bool  // 357
+do p_reg_pair(edit p: PParser, open_k: i64, close_k: i64) -> bool  // 366
+do p_reg_modifier(edit p: PParser, kind: i64, flag_bit: i64, conflict_mask: i64, group_id: i64, order_rank: i64) -> bool  // 380
+do p_reg_prefix(edit p: PParser, kind: i64, handler_id: i64) -> bool  // 389
+do p_reg_infix(edit p: PParser, kind: i64, prec: i64, assoc: i64, handler_id: i64) -> bool  // 398
+do p_reg_postfix(edit p: PParser, kind: i64, prec: i64, handler_id: i64) -> bool  // 407
+do p_reg_primary(edit p: PParser, kind: i64, handler_id: i64) -> bool  // 416
+do p_reg_stmt(edit p: PParser, kind: i64, handler_id: i64) -> bool  // 425
+do p_reg_node_name(edit p: PParser, kind: i64, name: string) -> bool  // 434
+do p_node_name_of(read p: PParser, kind: i64) -> string  // 443
+
+### Diagnostics Bridge (P001..P010 -> DiagStore)
+do p_diag(read p: PParser, edit st: DiagStore, code: string, msg: string, sp: PSpan, hint: string)  // 457
+do p_diag_with_open(read p: PParser, edit st: DiagStore, code: string, msg: string, sp: PSpan, read open_tok: TokenView, open_msg: string)  // 463
+
+### Journal, Hoists, Counters & Checkpoint / Rollback
+do p_journal_push(edit p: PParser, kind: i64, val_a: i64, val_b: i64, node: i64)  // 477
+do p_hoist_push(edit p: PParser, node: i64)  // 481
+do p_counter_add(edit p: PParser, slot: i64, delta: i64)  // 483
+do p_begin_spec(edit p: PParser, read st: DiagStore) -> PCheckpoint  // 487
+do p_checkpoint(edit p: PParser, read st: DiagStore) -> PCheckpoint  // 514
+do p_is_top_cp(read p: PParser, read cp: PCheckpoint) -> bool  // 518
+do p_is_speculative(read p: PParser) -> bool  // 525
+do p_commit(edit p: PParser, read cp: PCheckpoint) -> bool  // 527
+do p_rollback(edit p: PParser, edit st: DiagStore, read cp: PCheckpoint) -> bool  // 537
+
+### Virtual Token Stream (splitShiftRight unified across all reads)
+do p_eof_tok(read p: PParser) -> TokenView  // 603
+do p_peek_at(read p: PParser, lookahead: i64) -> TokenView  // 610
+do p_peek(read p: PParser) -> TokenView  // 623
+do p_previous(read p: PParser) -> TokenView  // 625
+do p_at_eof(read p: PParser) -> bool  // 630
+do p_advance(edit p: PParser) -> TokenView  // 632
+do p_check(read p: PParser, kind: i64) -> bool  // 648
+do p_check_any(read p: PParser, read kinds: List<i64>) -> bool  // 650
+do p_match(edit p: PParser, kind: i64) -> bool  // 661
+do p_lexeme(read p: PParser, read tok: TokenView) -> string  // 666
+
+### Expectation, Nested Closing, Sync & Angle Lists
+do p_is_sync_kind(read p: PParser, kind: i64) -> bool  // 681
+do p_expect(edit p: PParser, edit st: DiagStore, kind: i64, code: string, msg: string) -> TokenView  // 691
+do p_expect_closing(edit p: PParser, edit st: DiagStore, read open_tok: TokenView, close_kind: i64, mode: i64, msg: string) -> TokenView  // 699
+do p_synchronize(edit p: PParser)  // 742
+do p_skip_until(edit p: PParser, read stops: List<i64>)  // 752
+do p_recover_to_stmt_end(edit p: PParser)  // 781
+do p_expect_terminator(edit p: PParser, edit st: DiagStore, anchor_sp: PSpan, msg: string)  // 789
+do p_consume_angle_close(edit p: PParser, edit st: DiagStore) -> bool  // 801
+do p_can_start_angle_list(read p: PParser, read allowed: List<i64>, read follow: List<i64>) -> bool  // 814
+do p_parse_modifiers(edit p: PParser, edit st: DiagStore) -> ModResult  // 860
+
+### Generic Arena Tree Builder, Validation & Dump
+do p_new_node(edit p: PParser, kind: i64, sp: PSpan) -> i64  // 911
+do p_record_node_undo(edit p: PParser, node: i64)  // 927
+do p_set_span(edit p: PParser, node: i64, sp: PSpan) -> bool  // 933
+do p_set_text(edit p: PParser, node: i64, read tok: TokenView) -> bool  // 940
+do p_set_flags(edit p: PParser, node: i64, flags: i64) -> bool  // 948
+do p_set_field(edit p: PParser, node: i64, slot: i64, val: i64) -> bool  // 955
+do p_add_child(edit p: PParser, parent: i64, child: i64, role: i64) -> bool  // 966
+do p_child_count(read p: PParser, node: i64) -> i64  // 998
+do p_child_at(read p: PParser, node: i64, index: i64) -> i64  // 1009
+do p_find_child(read p: PParser, node: i64, role: i64) -> i64  // 1021
+do p_validate_spans(read p: PParser, root: i64) -> i64  // 1031
+do p_dump_node(read p: PParser, node: i64, indent: i64, edit sb: StringBuilder)  // 1069
+do p_dump_tree(read p: PParser, root: i64) -> string  // 1086
+
+### Rule & Operator Lookup Helpers
+do p_lookup_prefix(read p: PParser, kind: i64) -> i64  // 1097
+do p_lookup_primary(read p: PParser, kind: i64) -> i64  // 1104
+do p_lookup_stmt(read p: PParser, kind: i64) -> i64  // 1111
+do p_lookup_infix_idx(read p: PParser, kind: i64) -> i64  // 1118
+do p_lookup_postfix_idx(read p: PParser, kind: i64) -> i64  // 1125
+do p_infix_rhs_prec(prec: i64, assoc: i64) -> i64  // 1132
+do p_infix_chain_conflict(assoc: i64, cur_prec: i64, next_prec: i64) -> bool  // 1139
+do p_ensure_progress(edit p: PParser, edit st: DiagStore, start_cursor: i64, start_pending: i64, close_kind: i64) -> bool  // 1145
+do p_check_trailing_sep(edit p: PParser, edit st: DiagStore, read sep_tok: TokenView, close_kind: i64) -> bool  // 1159
